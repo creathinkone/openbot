@@ -12,7 +12,7 @@ import {
   mcpSignInEvent,
   settingLinkEvent,
 } from "@openbot/contracts/ipc";
-import { sourceText, sourceTextValues } from "@openbot/i18n/source";
+import { sourceText } from "@openbot/i18n/source";
 import { createOpenBotLogger } from "@openbot/logging";
 import { Context, Effect, Layer } from "effect";
 import { REASONING_ID } from "./agent/handoff-tool-steps";
@@ -570,31 +570,26 @@ export class ChannelHistory {
             ),
         hidden ? hidden.sequence - 1 : Number.POSITIVE_INFINITY,
       );
-      const refused = tasks.filter(
-        (item) =>
-          item.id !== task.id &&
-          item.ownerAgentId === agent.id &&
-          item.state === "failed" &&
-          sourceTextValues(item.error ?? "", "error.provider.claudeSafetyBlockedThreadAdvice") !== null,
+      const anyRefused = yield* channelSync(() =>
+        dependencies.store
+          .assignmentsInStates(channel.id, ["failed"])
+          .some((attempt) => attempt.refused === true && attempt.agentId === agent.id),
       );
-      const attempts = refused.length
+      const attempts = anyRefused
         ? yield* channelSync(() => dependencies.store.agentAssignments(channel.id, agent.id))
         : [];
-      const refusedRequests = new Set(
-        refused.flatMap((item) =>
-          attempts.some((attempt) => attempt.taskId === item.id && attempt.state === "completed")
-            ? [item.requestMessageId]
-            : [item.requestMessageId, ...item.sourceMessageIds],
-        ),
-      );
-      const refusedTasks = new Set(refused.map((item) => item.id));
-      const refusedTurns = new Set(
-        attempts.flatMap((attempt) =>
-          refusedTasks.has(attempt.taskId) && attempt.state === "failed" && attempt.turnId ? [attempt.turnId] : [],
-        ),
-      );
+      const refusedRequests = new Map<string, string[]>();
+      const refusedTurns = new Set<string>();
+      for (const { taskId, state, refused, turnId, requestMessageId } of attempts) {
+        if (taskId === task.id) continue;
+        if (state === "completed") refusedRequests.delete(taskId);
+        if (!refused) continue;
+        if (turnId) refusedTurns.add(turnId);
+        if (requestMessageId) refusedRequests.set(taskId, [...(refusedRequests.get(taskId) ?? []), requestMessageId]);
+      }
+      const refusedMessages = new Set([...refusedRequests.values()].flat());
       const refusedHere = ({ id, message }: ChannelMessage) =>
-        refusedRequests.has(id) || (message.turnId !== undefined && refusedTurns.has(message.turnId));
+        refusedMessages.has(id) || (message.turnId !== undefined && refusedTurns.has(message.turnId));
       recent = recent.filter((message) => !sibling(message) && !refusedHere(message));
       const brief = ({ id, ownerAgentId, state, instruction }: ChannelTask) => ({
         id,
@@ -619,6 +614,7 @@ export class ChannelHistory {
         .filter(
           (item) =>
             (item.state === "paused" || item.state === "cancelled") &&
+            !refusedRequests.has(item.id) &&
             recentRoots.has(item.rootTaskId) &&
             channelWorkOwners(item, tasks).has(agent.id),
         )

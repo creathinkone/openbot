@@ -44,7 +44,13 @@ import {
   type UpdateChannelMemoryInput,
 } from "@openbot/contracts/ipc";
 import { type DynamicRecord, isDynamicRecord, isString } from "@openbot/contracts/runtime-values";
-import { isFixedSourceText, matchingSourceKeys, type SourceMessages, sourceText } from "@openbot/i18n/source";
+import {
+  isFixedSourceText,
+  matchingSourceKeys,
+  type SourceMessages,
+  sourceText,
+  sourceTextValues,
+} from "@openbot/i18n/source";
 import { createOpenBotLogger } from "@openbot/logging";
 import type { CauseCode } from "@openbot/telemetry";
 import { Deferred, Effect, Exit, Fiber, Result, Schema, Scope } from "effect";
@@ -3963,6 +3969,9 @@ export class ChannelService {
         !resultAfterFailure && assignment.deliveryId
           ? this.mailbox.getDelivery(assignment.deliveryId)?.delivery.error
           : null;
+      const refused =
+        state === "failed" &&
+        sourceTextValues(deliveryError ?? "", "error.provider.claudeSafetyBlockedThreadAdvice") !== null;
       const updated: ChannelTask[] = [];
       if (task.revision === assignment.taskRevision && task.state === "running") {
         const nextState =
@@ -3999,7 +4008,15 @@ export class ChannelService {
       if (task.revision === assignment.taskRevision) updated.push(...releasedParent(tasks, task, state));
       yield* channelSync(() =>
         this.store.update(this.store.get(channelId), {
-          assignments: [{ ...assignment, state, pendingRevision: null, pendingOutcome: null }],
+          assignments: [
+            {
+              ...assignment,
+              state,
+              pendingRevision: null,
+              pendingOutcome: null,
+              ...(refused ? { refused: true as const } : {}),
+            },
+          ],
           tasks: updated,
         }),
       );

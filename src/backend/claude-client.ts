@@ -639,11 +639,7 @@ interface ClaudePreparedCompaction {
   fiber: Fiber.Fiber<CompactionPreparation, ProviderClientOperationError> | null;
 }
 
-const ClaudeTurnDrop = Schema.Struct({
-  resumeSessionAt: Schema.String,
-  resumeDropsTurn: Schema.String,
-  removedWork: Schema.optional(Schema.Boolean),
-});
+const ClaudeTurnDrop = Schema.Struct({ resumeSessionAt: Schema.String, resumeDropsTurn: Schema.String });
 type ClaudeTurnDrop = typeof ClaudeTurnDrop.Type;
 const decodeTurnDrop = Schema.decodeUnknownOption(Schema.fromJsonString(ClaudeTurnDrop));
 
@@ -1421,7 +1417,6 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
   readonly #stateDirectory: string | undefined;
   readonly #historyOptions: ClaudeHistoryOptions;
   readonly #turnDrops = new Map<string, ClaudeTurnDrop>();
-  readonly #untoldRemovedWork = new Set<string>();
   readonly #mcpServersLeftDown = new Set<string>();
   readonly #connecting = new Set<string>();
   readonly #agentEnvironment: ClaudeEnvironmentSource | undefined;
@@ -1986,7 +1981,7 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
     this.#sandboxlessThreads.delete(threadId);
     if (!resumes) {
       this.#turnContext.forget(threadId);
-      this.#untoldRemovedWork.delete(threadId);
+      yield* this.#forgetRemovedWork(threadId);
       this.#takenPrompts.delete(threadId);
       this.#cacheTtls.delete(threadId);
       this.#contextBaselines.delete(threadId);
@@ -2934,7 +2929,6 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
     const drop = yield* this.#readTurnDrop(threadId);
     if (drop && (yield* this.#startDroppingThread(threadId, config, drop))) return;
     if (drop) yield* this.#forgetTurnDrop(threadId);
-    this.#untoldRemovedWork.delete(threadId);
     yield* this.#startThread(threadId, config, true);
   });
 
@@ -2988,11 +2982,7 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
       this.#historyOptions,
     ).pipe(Effect.catch(() => Effect.succeed(null)));
     if (anchor !== null)
-      yield* this.#saveTurnDrop(threadId, {
-        resumeSessionAt: anchor,
-        resumeDropsTurn: refused.promptUuid,
-        removedWork: refused.hadWork,
-      });
+      yield* this.#saveTurnDrop(threadId, { resumeSessionAt: anchor, resumeDropsTurn: refused.promptUuid });
     yield* this.#threads.wake(threadId).pipe(toProviderClientOperationError);
     if (!this.#turnDrops.has(threadId))
       return yield* providerFailure(
@@ -3002,6 +2992,7 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
             : "Claude did not accept the drop of the refused message.",
         ),
       );
+    if (refused.hadWork) yield* this.#saveRemovedWork(threadId);
     yield* this.discardPreparedCompaction(threadId);
     this.#turnContext.resend(threadId);
     this.#turnContext.forgetUserLanguage(threadId);
@@ -3009,6 +3000,40 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
 
   #turnDropFile(threadId: string): string | null {
     return this.#stateDirectory ? join(this.#stateDirectory, "claude-turn-drops", `${threadId}.json`) : null;
+  }
+
+  #removedWorkFile(threadId: string): string | null {
+    return this.#stateDirectory ? join(this.#stateDirectory, "claude-turn-drops", `${threadId}.removed-work`) : null;
+  }
+
+  #workRemoved(threadId: string): boolean {
+    const file = this.#removedWorkFile(threadId);
+    return file !== null && existsSync(file);
+  }
+
+  readonly #saveRemovedWork = Effect.fn("ClaudeAgentClient.saveRemovedWork")(function* (
+    this: ClaudeAgentClient,
+    threadId: string,
+  ) {
+    const file = this.#removedWorkFile(threadId);
+    if (!file) return;
+    yield* providerCall(async () => {
+      await mkdir(dirname(file), { recursive: true, mode: 0o700 });
+      await writeFile(file, "", { mode: 0o600 });
+    }).pipe(
+      Effect.catch((error) =>
+        Effect.sync(() =>
+          queryLogger.warn("OpenBot could not save the note about removed Claude work.", {
+            error: redactText(String(error)),
+          }),
+        ),
+      ),
+    );
+  });
+
+  #forgetRemovedWork(threadId: string) {
+    const file = this.#removedWorkFile(threadId);
+    return file ? providerCall(() => rm(file, { force: true })).pipe(Effect.ignore) : Effect.void;
   }
 
   readonly #saveTurnDrop = Effect.fn("ClaudeAgentClient.saveTurnDrop")(function* (
@@ -3051,7 +3076,6 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
     this: ClaudeAgentClient,
     threadId: string,
   ) {
-    if (this.#turnDrops.get(threadId)?.removedWork) this.#untoldRemovedWork.add(threadId);
     if (!this.#turnDrops.delete(threadId)) return;
     const file = this.#turnDropFile(threadId);
     if (file) yield* providerCall(() => rm(file, { force: true })).pipe(Effect.ignore);
@@ -3358,12 +3382,7 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
       ...this.#claudeProcessSpawner(stderr),
       ...(config.model ? { model: this.#sdkModel(config.model, modelSdkValues) } : {}),
       ...(appliedEffort ? { effort: appliedEffort } : {}),
-      ...(resume
-        ? {
-            resume: threadId,
-            ...(drop ? { resumeSessionAt: drop.resumeSessionAt, resumeDropsTurn: drop.resumeDropsTurn } : {}),
-          }
-        : { sessionId: threadId, title: CLAUDE_SESSION_TITLE }),
+      ...(resume ? { resume: threadId, ...drop } : { sessionId: threadId, title: CLAUDE_SESSION_TITLE }),
       systemPrompt: config.profileGeneration
         ? config.developerInstructions
         : {
@@ -4129,10 +4148,9 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
     if (lost) this.#lostWork.delete(threadId);
     const stopped = dropsNotes ? [] : (untoldBackgroundStops.get(threadId) ?? []);
     if (stopped.length > 0) untoldBackgroundStops.delete(threadId);
-    turn.workRemovedBefore =
-      this.#turnDrops.get(threadId)?.removedWork === true || this.#untoldRemovedWork.has(threadId);
+    turn.workRemovedBefore = !dropsNotes && this.#workRemoved(threadId);
     const context = [
-      ...(turn.workRemovedBefore && !dropsNotes ? [REFUSED_WORK_NOTE] : []),
+      ...(turn.workRemovedBefore ? [REFUSED_WORK_NOTE] : []),
       ...(lost ? [lostBackgroundWorkNote(lost.work.tasks)] : []),
       ...stopped.map(({ cause, tasks }) => lostBackgroundWorkNote(tasks, cause)),
       ...this.#turnContext.take(threadId, params, dropsNotes),
@@ -4159,7 +4177,7 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
     turn.messageIds.add(turnId);
     runtime.input.push(message);
     yield* this.#forgetTurnDrop(threadId);
-    if (!dropsNotes) this.#untoldRemovedWork.delete(threadId);
+    if (turn.workRemovedBefore) yield* this.#forgetRemovedWork(threadId);
     return { turn: { id: turnId, status: "inProgress" } };
   });
 
@@ -4314,7 +4332,7 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
     if (!preparation?.ready || !copyId || !copyFile || !copy || !cut) return null;
     const runtime = this.#threads.get(threadId);
     const config = runtime?.config ?? this.#threads.released(threadId);
-    if (!config || this.#lostWork.has(threadId) || untoldBackgroundStops.has(threadId)) {
+    if (!config || this.#lostWork.has(threadId) || untoldBackgroundStops.has(threadId) || this.#workRemoved(threadId)) {
       this.#logUnusedCopy(threadId, preparation, "Claude must first hear about work that stopped.");
       return null;
     }

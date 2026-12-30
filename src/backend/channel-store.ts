@@ -318,6 +318,7 @@ export interface ChannelAssignment {
   awaitedTaskIds: string[];
   pendingRevision: number | null;
   pendingOutcome: string | null;
+  refused?: true;
 }
 
 export interface ChannelContext {
@@ -2807,5 +2808,6 @@ function decodeAssignment(value: unknown): ChannelAssignment {
     deliveryId: value.deliveryId,
     turnId: value.turnId,
     state: value.state,
+    ...(value.refused === true ? { refused: true as const } : {}),
   };
 }
