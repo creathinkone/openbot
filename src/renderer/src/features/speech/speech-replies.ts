@@ -581,6 +581,7 @@ export function readDictatedReplies(
     }
     return;
   }
+  if (unknownTurns.get(key)?.turnId === event.turnId) unknownTurns.delete(key);
   noteVoiceTurnEnd(key, event.turnId);
   noteSendTurnEnd(key, event.turnId);
   if (readFollowedTurn(agent, event)) return;
@@ -990,6 +991,7 @@ async function readReply(
 ): Promise<void> {
   const own = { ...agent };
   const ended = replyEndedUnlessDropped(agent);
+  const readBefore = readUpdates.get(agentKey(agent));
   loading.add(own);
   replying.add(own);
   try {
@@ -997,8 +999,7 @@ async function readReply(
     const answer = await loadAnswer();
     if (!loading.has(own)) return;
     loading.delete(own);
-    const read = readUpdates.get(agentKey(agent));
-    const turnRead = read?.turnId === turnId ? read : undefined;
+    const turnRead = [readBefore, readUpdates.get(agentKey(agent))].find((read) => read?.turnId === turnId);
     if (answer && turnRead && speechTextFromMarkdown(answer.text)) skipWaitingUpdates(agent, turnRead);
     const heard = answer !== undefined && turnRead?.ids.has(answer.id) && !turnRead.skippedIds.has(answer.id);
     await readAfterReadings(
