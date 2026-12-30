@@ -1,5 +1,5 @@
 import type { RunnerSshHost } from "@openbot/contracts/ipc";
-import { createSignal, createUniqueId, Show } from "solid-js";
+import { createSignal, createUniqueId, flush, Show } from "solid-js";
 import { IconButton } from "../../button";
 import { Listbox } from "../../complex";
 import { ChevronDown } from "../../icons";
@@ -46,7 +46,10 @@ export function SshAddressField(props: SshAddressFieldProps) {
     if (event.isComposing) return;
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
-      if (!shown()) show(false);
+      if (!shown()) {
+        show(false);
+        flush();
+      }
       const count = matches().length;
       const from = active() < 0 && event.key === "ArrowUp" ? 0 : active();
       if (count === 0) return;
@@ -124,6 +127,9 @@ export function SshAddressField(props: SshAddressFieldProps) {
             class="ui-select-content ssh-address-list"
             onOpenAutoFocus={(event: Event) => event.preventDefault()}
             onCloseAutoFocus={(event: Event) => event.preventDefault()}
+            onInteractOutside={(event) => {
+              if (event.target instanceof Node && box()?.contains(event.target)) event.preventDefault();
+            }}
           >
             <Listbox.Root<RunnerSshHost>
               as="div"

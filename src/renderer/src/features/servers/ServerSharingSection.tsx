@@ -7,7 +7,6 @@ import {
   type RunnerSshHost,
   type RunnerSshProgress,
   type RunnerSshRoute,
-  type RunnerSshStage,
   type RunnerSummary,
   type SaveRunnerLookInput,
 } from "@openbot/contracts/ipc";
@@ -43,6 +42,7 @@ import { RunnerIcon, shownRunnerIcon } from "@openbot/ui/components/RunnerIcon";
 import { RunnerLookEditor } from "@openbot/ui/features/servers/RunnerLookEditor";
 import { RunnerMap, type RunnerMapComputer } from "@openbot/ui/features/servers/RunnerMap";
 import { SshAddressField } from "@openbot/ui/features/servers/SshAddressField";
+import { SSH_STAGE_TEXT } from "@openbot/ui/features/servers/ssh-stage-text";
 import { useText } from "@openbot/ui/text";
 import type { JSX } from "@solidjs/web";
 import { createEffect, createStore, For, onCleanup, Show, untrack } from "solid-js";
@@ -66,13 +66,6 @@ export type ServerRunnerCalls = Pick<
   | "sshHosts"
   | "sshRoutes"
 >;
-
-const STAGE_TEXT: Readonly<Record<RunnerSshStage, AppTextKey>> = {
-  checking: "server.install.sshChecking",
-  installing: "server.install.sshInstalling",
-  waiting: "server.install.sshWaiting",
-  connecting: "server.install.sshConnecting",
-};
 
 type MissingOpenBot = Exclude<RunnerSshAdded, { state: "added" }> & { address: string };
 
@@ -131,6 +124,10 @@ function sshFields(text: string): SshFields {
   const place = address.slice(at + 1);
   const [, host = place, port = ""] = /^(\[[^\]]+\]|[^:]+):(\d{1,5})$/u.exec(place) ?? [];
   return { host, port, user: at > 0 ? address.slice(0, at) : "" };
+}
+
+function pickedFields({ name, detail }: RunnerSshHost): SshFields {
+  return { ...sshFields(detail ?? name), host: name };
 }
 
 function sshAddress(fields: SshFields): string {
@@ -408,8 +405,10 @@ export function createServerSharingSection(
 
   function addresses(): RunnerSshHost[] {
     const connected = new Set(state.routes.map(({ address }) => address));
-    return state.hosts.filter(
-      ({ name, detail }) => !connected.has(name) && !(detail !== null && connected.has(detail)),
+    return state.hosts.filter((host) =>
+      [host.name, host.detail, sshAddress(pickedFields(host))].every(
+        (address) => address === null || !connected.has(address),
+      ),
     );
   }
 
@@ -531,7 +530,7 @@ export function createServerSharingSection(
     let hostInput: HTMLInputElement | undefined;
     const working = () => state.progress !== null;
     const title = () => t("server.settings.sharingAddComputer");
-    const stage = () => t(STAGE_TEXT[state.progress?.stage ?? "checking"]);
+    const stage = () => t(SSH_STAGE_TEXT[state.progress?.stage ?? "checking"]);
     const missingText = (missing: MissingOpenBot) => {
       const { address } = missing;
       if (missing.state === "unknownHost")
@@ -563,10 +562,6 @@ export function createServerSharingSection(
       if (fields.user === "" && fields.port === "") return;
       event.preventDefault();
       edit(fields);
-    };
-    const pick = ({ name, detail }: RunnerSshHost) => {
-      const { port, user } = sshFields(detail ?? name);
-      edit({ host: name, port, user });
     };
     return (
       <Dialog.Root open={state.adding} onOpenChange={(open) => !open && closeDialog()}>
@@ -614,7 +609,7 @@ export function createServerSharingSection(
                       hosts={addresses()}
                       disabled={working()}
                       onPaste={paste}
-                      onPick={pick}
+                      onPick={(host) => edit(pickedFields(host))}
                       onValueChange={(value) => edit({ host: value })}
                     />
                   </Field>

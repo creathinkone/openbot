@@ -116,6 +116,8 @@ channel itself, such as a gap in the events, is a lost link.
   server connection, so it proves the key better than a user who compares fingerprints. The keys go to files of OpenBot, never to the
   known hosts of the user. When no runner of the account has the key, `runners.addOverSsh` returns `unknownHost` with the fingerprint,
   and the user selects "Trust and connect" one time. OpenBot asks there, because an installation sends a server claim.
+  A trusted key stays with the saved connection when the runner gets a new door. SSH never forwards the key agent or the
+  display of the home computer.
 - **Add** (`ServerSharingSection.tsx`): Server Settings > Sharing has the computers that the owner added.
   "Add computer" opens a dialog with the IP address, username and port. The address field (`SshAddressField.tsx`) opens a list of the known addresses. `ssh-hosts.ts` reads the suggestions from
   `~/.ssh/config` and `known_hosts`; they stay on this computer. `runners.addOverSsh` with `install: false` looks for a server of

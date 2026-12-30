@@ -104,15 +104,18 @@ async function startSshd(root: string) {
     [
       `${host("vps", "client", "known_hosts")}\n  LocalForward 127.0.0.1:${port} 127.0.0.1:9`,
       host("stranger", "stranger", "known_hosts"),
-      host("unknown", "client", "empty_hosts"),
+      `${host("unknown", "client", "empty_hosts")}\n  ForwardAgent yes\n  ForwardX11 yes`,
     ].join("\n"),
   );
   const start = () => spawn(SSHD, ["-D", "-e", "-f", file("sshd_config")], { stdio: ["ignore", "ignore", "pipe"] });
   let daemon = start();
   const children = new Set<ChildProcess>();
+  const forwarding = new Set<string>();
   const delay = { seconds: 0 };
   const launched = { count: 0 };
   const launch: SshLaunch = (args) => {
+    const settings = execFileSync("ssh", ["-F", file("ssh_config"), "-G", ...args], { encoding: "utf8" });
+    for (const [line] of settings.matchAll(/^forward(?:agent|x11) .+$/gmu)) forwarding.add(line);
     const slow = `sleep ${delay.seconds}; exec ssh "$@"`;
     const child = spawn("/bin/sh", ["-c", slow, "ssh", "-F", file("ssh_config"), ...args], {
       stdio: ["pipe", "pipe", "pipe"],
@@ -135,6 +138,7 @@ async function startSshd(root: string) {
     delay,
     launched,
     children,
+    forwarding,
     stop: () => daemon.kill("SIGTERM"),
     restart: () => {
       daemon = start();
@@ -556,7 +560,7 @@ async function sharedRunner({ ssh, link, service, door, runnerStore, start, gate
   check("it stops being a runner when it is back", await until(() => !runnerStore.isUsedBy(store.homeId)));
 }
 
-async function newHostKey({ ssh, sshd }: World): Promise<void> {
+async function newHostKey({ ssh, sshd, door, runnerStore, host, newRoutes }: World): Promise<void> {
   const add = (trust: string | null) => run(ssh.add({ address: "unknown", install: false, trust }));
   const listed = execFileSync("ssh-keygen", ["-lf", sshd.file("host.pub")], { encoding: "utf8" }).split(" ")[1];
   const asked = await add(null);
@@ -571,6 +575,35 @@ async function newHostKey({ ssh, sshd }: World): Promise<void> {
   for (const child of sshd.children) child.kill("SIGKILL");
   await until(() => !ssh.isUp(RUNNER_ID));
   check("it needs the trust only one time", await until(() => ssh.isUp(RUNNER_ID)), ssh.list());
+  check(
+    "a computer never gets the key agent or the display of this one",
+    [...sshd.forwarding].sort().join() === "forwardagent no,forwardx11 no",
+    [...sshd.forwarding],
+  );
+  const port = runnerStore.doorPort ?? 0;
+  const renewedDoor = async () => {
+    const old = runnerStore.doorPort;
+    const next = new RunnerDoor({ host, store: runnerStore, ownerId: () => "owner", hostKeys: async () => [] });
+    await next.restore();
+    return { next, moved: runnerStore.doorPort !== old };
+  };
+  door.close();
+  const other = await listenAs(port, () => ({}), null);
+  const { next, moved } = await renewedDoor();
+  for (const child of sshd.children) child.kill("SIGKILL");
+  await until(() => !ssh.isUp(RUNNER_ID));
+  check(
+    "the trust stays when the runner gets a new port",
+    moved && (await until(() => ssh.isUp(RUNNER_ID), 15_000)),
+    ssh.list(),
+  );
+  await run(ssh.dispose());
+  const restarted = await newRoutes();
+  restarted.serversChanged();
+  check("the trust stays after a restart of home", await until(() => restarted.isUp(RUNNER_ID)), restarted.list());
+  await run(restarted.dispose());
+  await other.close();
+  next.close();
 }
 
 async function backOnline({ ssh, sshd, link }: World): Promise<void> {

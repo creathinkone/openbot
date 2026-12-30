@@ -64,6 +64,8 @@ export function sshArguments(target: SshTarget, options: readonly string[], comm
       "ConnectTimeout=10",
       "RemoteCommand=none",
       "RequestTTY=no",
+      "ForwardAgent=no",
+      "ForwardX11=no",
       "ControlMaster=no",
       "ControlPath=none",
       "ControlPersist=no",

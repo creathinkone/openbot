@@ -253,7 +253,14 @@ export class FolderSync {
       );
       if (!copied) counts.unfinished += plan.repositories.length;
     }).pipe(Effect.onExit(() => save));
-    yield* this.#mark(runner.side, plan.notCopied, markers);
+    const removedAtHome = new Set(
+      plan.steps.flatMap((step) => (step.kind === "remove" && step.at === "home" ? [step.path] : [])),
+    );
+    yield* this.#mark(
+      runner.side,
+      plan.notCopied.filter(({ path }) => !removedAtHome.has(path)),
+      markers,
+    );
     if (total > 0)
       logger.info("Synchronized a folder with a runner.", {
         sent: counts.sent,

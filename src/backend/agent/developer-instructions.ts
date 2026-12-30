@@ -123,7 +123,7 @@ const ROUTINE_SIGN_IN_RULE =
 
 const ROUTINE_NO_TAKEOVER_RULE = "In a routine run, report a required sign-in instead of a takeover.";
 
-const COMPUTER_USE_ON_RUNNER_RULE = `You run on another computer than OpenBot, so you have no ${COMPUTER_USE_MCP_SERVER_NAME} tools here; do not search for them or use another desktop-control plugin. When a task needs a desktop application outside the embedded browser, say in one plain sentence that you can do it when the user changes the computer of this chat to the OpenBot computer, with the computer button in the message box.`;
+const COMPUTER_USE_ON_RUNNER_RULE = `You run on another computer than OpenBot, so you have no ${COMPUTER_USE_MCP_SERVER_NAME} tools here; do not search for them or use another desktop-control plugin. When a task needs a desktop application outside the embedded browser, say in one plain sentence that you can do it when the user changes the computer of this chat to the OpenBot computer, with "Runs on" in the model menu of this chat.`;
 
 function browserTakeoverExample(platform: NodeJS.Platform) {
   return browserRefusesPasskeys(platform) ? "a CAPTCHA" : "a passkey";

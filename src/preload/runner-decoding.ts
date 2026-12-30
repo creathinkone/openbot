@@ -8,8 +8,12 @@ import {
   type RunnerSshRoute,
   type RunnerSummary,
 } from "@openbot/contracts/ipc";
-import { isBoolean, isDynamicRecord, isNumber, isOneOf, isString } from "@openbot/contracts/runtime-values";
-import { decodeRunnerList, decodeRunnerLooks } from "@openbot/contracts/team-protocol/runner-choices-v1";
+import { isBoolean, isDynamicRecord, isOneOf, isString } from "@openbot/contracts/runtime-values";
+import {
+  decodeChatRunner as decodeKnownChatRunner,
+  decodeRunnerList,
+  decodeRunnerLooks,
+} from "@openbot/contracts/team-protocol/runner-choices-v1";
 
 function invalid(): never {
   throw new Error("Invalid runner response.");
@@ -24,29 +28,11 @@ export function decodeRunnerSummaries(value: unknown): RunnerSummary[] {
 }
 
 export function decodeChatRunner(value: unknown): ChatRunner | null {
-  if (value === null) return null;
-  if (!isDynamicRecord(value) || !isString(value.homeName)) return invalid();
-  const { sync } = value;
-  if (sync !== null && (!isDynamicRecord(sync) || !isNumber(sync.done) || !isNumber(sync.total))) return invalid();
-  return {
-    agentRunnerId: textOrNull(value.agentRunnerId),
-    runnerId: textOrNull(value.runnerId),
-    runnerName: textOrNull(value.runnerName),
-    homeName: value.homeName,
-    sync:
-      isDynamicRecord(sync) && isNumber(sync.done) && isNumber(sync.total)
-        ? { done: sync.done, total: sync.total }
-        : null,
-    problem: textOrNull(value.problem),
-  };
+  return value === null ? null : decodeKnownChatRunner(value);
 }
 
 export function decodeRunnerLookList(value: unknown): RunnerLook[] {
   return decodeRunnerLooks({ looks: value }).looks;
-}
-
-export function decodeChosenRunner(value: unknown): ChatRunner {
-  return decodeChatRunner(value) ?? invalid();
 }
 
 function decodeRunnerSshRoute(value: unknown): RunnerSshRoute {

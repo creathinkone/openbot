@@ -92,8 +92,18 @@ export interface RunnerSshOptions {
   readonly installScript: () => Effect.Effect<string, RunnerFailure>;
 }
 
+interface TrustedDoor {
+  readonly door: SshDoor;
+  readonly trusted: readonly string[];
+}
+
+function withTrusted(door: SshDoor, trusted: readonly string[]): SshDoor {
+  return { ...door, hostKeys: [...new Set([...door.hostKeys, ...trusted])] };
+}
+
 interface Route {
   readonly tunnel: SshTunnel;
+  readonly trusted: readonly string[];
   door: SshDoor;
 }
 
@@ -134,9 +144,9 @@ export class RunnerSsh {
       }
     for (const [serverId, saved] of this.#saved) {
       if (!owned.has(serverId) || this.#routes.has(serverId)) continue;
-      const door = this.#readDoor(saved);
+      const read = this.#readDoor(saved);
       const target = parseSshAddress(saved.address);
-      if (door && target) this.#keep(serverId, target, door);
+      if (read && target) this.#keep(serverId, target, read);
     }
     const before = this.#online;
     this.#online = new Set(this.#options.servers().flatMap(({ id, online }) => (online ? [id] : [])));
@@ -306,7 +316,7 @@ export class RunnerSsh {
       serverId,
       this.#openDoor(serverId).pipe(
         Effect.flatMap((door) =>
-          this.#replace(serverId, target, { ...door, hostKeys: [...door.hostKeys, ...hostKeys] }),
+          this.#replace(serverId, target, { door: withTrusted(door, hostKeys), trusted: hostKeys }),
         ),
       ),
     );
@@ -332,9 +342,7 @@ export class RunnerSsh {
       const door = yield* Effect.result(this.#openTrialDoor(id));
       if (Result.isFailure(door)) continue;
       if (known.has(id)) tried.add(id);
-      const answered = yield* Effect.result(
-        this.#try(target, { ...door.success, hostKeys: [...door.success.hostKeys, ...hostKeys] }),
-      );
+      const answered = yield* Effect.result(this.#try(target, withTrusted(door.success, hostKeys)));
       if (Result.isSuccess(answered)) return id;
     }
     return null;
@@ -387,16 +395,17 @@ export class RunnerSsh {
     this: RunnerSsh,
     serverId: string,
     target: SshTarget,
-    door: SshDoor,
+    trustedDoor: TrustedDoor,
   ) {
-    yield* this.#saveDoor(serverId, sshAddress(target), door);
-    this.#keep(serverId, target, door);
+    yield* this.#saveDoor(serverId, sshAddress(target), trustedDoor);
+    this.#keep(serverId, target, trustedDoor);
     this.#changed();
   });
 
-  #keep(serverId: string, target: SshTarget, door: SshDoor): void {
+  #keep(serverId: string, target: SshTarget, { door, trusted }: TrustedDoor): void {
     const route: Route = {
       door,
+      trusted,
       tunnel: new SshTunnel({
         target,
         homeId: this.#options.homeId(),
@@ -416,13 +425,15 @@ export class RunnerSsh {
   #renewDoor(serverId: string, route: Route): Effect.Effect<boolean> {
     const server = this.#options.servers().find(({ id }) => id === serverId);
     if (!server?.online || !server.supported || this.#connecting.has(serverId)) return Effect.succeed(false);
+    const { trusted } = route;
     return this.#openDoor(serverId).pipe(
+      Effect.map((door) => withTrusted(door, trusted)),
       Effect.tap((door) =>
         Effect.sync(() => {
           route.door = door;
         }),
       ),
-      Effect.tap((door) => this.#saveDoor(serverId, sshAddress(route.tunnel.target), door)),
+      Effect.tap((door) => this.#saveDoor(serverId, sshAddress(route.tunnel.target), { door, trusted })),
       Effect.as(true),
       Effect.catch((failure) =>
         Effect.sync(() => {
@@ -433,14 +444,14 @@ export class RunnerSsh {
     );
   }
 
-  #readDoor({ door }: SavedRoute): SshDoor | null {
+  #readDoor({ door }: SavedRoute): TrustedDoor | null {
+    const keysIn = (keys: unknown) => (Array.isArray(keys) ? keys.filter(isRunnerHostKey) : []);
     try {
       const value = JSON.parse(this.#options.cipher.decrypt(Buffer.from(door, "base64")));
       return isDynamicRecord(value) && isNumber(value.port) && isString(value.token)
         ? {
-            port: value.port,
-            token: value.token,
-            hostKeys: Array.isArray(value.hostKeys) ? value.hostKeys.filter(isRunnerHostKey) : [],
+            door: { port: value.port, token: value.token, hostKeys: keysIn(value.hostKeys) },
+            trusted: keysIn(value.trusted),
           }
         : null;
     } catch {
@@ -452,10 +463,10 @@ export class RunnerSsh {
     this: RunnerSsh,
     serverId: string,
     address: string,
-    { port, token, hostKeys }: SshDoor,
+    { door: { port, token, hostKeys }, trusted }: TrustedDoor,
   ) {
     const door = yield* runnerSync(() =>
-      this.#options.cipher.encrypt(JSON.stringify({ port, token, hostKeys })).toString("base64"),
+      this.#options.cipher.encrypt(JSON.stringify({ port, token, hostKeys, trusted })).toString("base64"),
     );
     this.#saved.set(serverId, { address, door });
     yield* this.#save();

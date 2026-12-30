@@ -1,12 +1,12 @@
 import { AppLogo } from "@openbot/brand";
 import { installServerCommand, type ServerClaim } from "@openbot/contracts/hosted-servers";
-import type { RunnerSshProgress, RunnerSshStage, RunnerUnknownHost } from "@openbot/contracts/ipc";
-import type { AppTextKey } from "@openbot/i18n";
+import type { RunnerSshProgress, RunnerUnknownHost } from "@openbot/contracts/ipc";
 import { Button, Check, CircleAlert, Dialog, Heading, IconButton, Input, LoaderCircle, Text, X } from "@openbot/ui";
 import { createSignal, Match, onCleanup, onSettled, Show, Switch } from "solid-js";
 import { useText } from "../../text";
 import { CodeBlock } from "../conversation/CodeBlock";
 import { CopyStateIcons } from "../conversation/CopyStateIcons";
+import { SSH_STAGE_TEXT } from "./ssh-stage-text";
 
 export type InstallServerStep = "making" | "waiting" | "starting" | "connected" | "expired" | "failed";
 
@@ -17,13 +17,6 @@ export interface InstallServerOverSsh {
   install: (address: string, trust: string | null) => void;
   cancel: () => void;
 }
-
-const SSH_STAGE_TEXT: Readonly<Record<RunnerSshStage, AppTextKey>> = {
-  checking: "server.install.sshChecking",
-  installing: "server.install.sshInstalling",
-  waiting: "server.install.sshWaiting",
-  connecting: "server.install.sshConnecting",
-};
 
 export interface InstallServerDialogProps {
   ssh?: InstallServerOverSsh | undefined;

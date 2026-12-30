@@ -60,6 +60,12 @@ writeFileSync(
 );
 const world = await runnerWorld("files", { enabled: () => enabled, role: () => role, claudeDirectory });
 
+const gitIn = (directory: string, ...args: string[]) =>
+  spawnSync("git", ["-C", directory, "-c", "user.name=Ada", "-c", "user.email=ada@example.com", ...args], {
+    encoding: "utf8",
+    env: { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1" },
+  });
+
 async function files(): Promise<void> {
   const { homeRoot, homeData, runnerRoot, host } = world;
   const link = newLink();
@@ -796,11 +802,7 @@ async function files(): Promise<void> {
     read(remoteWorkspace, "pile.txt") === "home two" && read(workspace, piled[0] ?? "") === "runner two",
   );
 
-  const git = (base: string, ...args: string[]) =>
-    spawnSync("git", ["-C", join(base, "real"), "-c", "user.name=Ada", "-c", "user.email=ada@example.com", ...args], {
-      encoding: "utf8",
-      env: { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1" },
-    });
+  const git = (base: string, ...args: string[]) => gitIn(join(base, "real"), ...args);
   const subjects = (base: string) => git(base, "log", "--format=%s").stdout.trim().split("\n").join();
   mkdirSync(join(workspace, "real"));
   git(workspace, "init", "-q", "-b", "main");
@@ -1181,6 +1183,15 @@ async function bigFiles(): Promise<void> {
       !existsSync(marker(film)),
     got,
   );
+  writeFileSync(join(here, "clip.bin"), big("c"));
+  await sync();
+  await run(service.fetchAgentFiles(cleo, RUNNER_ID, "clip.bin"));
+  rmSync(join(there, "clip.bin"));
+  await sync();
+  check(
+    "a big file deleted on the runner leaves home and gets no marker",
+    !existsSync(join(here, "clip.bin")) && !existsSync(marker(join(there, "clip.bin"))),
+  );
   const shared = join(homeRoot, "Shared", "archive.zip");
   await Promise.all([1, 2].map(() => run(service.fetchAgentFiles(cleo, RUNNER_ID, shared))));
   check("two requests for one shared file bring it one time", text(join(away, "Shared", "archive.zip")) === big("z"));
@@ -1244,10 +1255,7 @@ async function twoRunners(): Promise<void> {
   check("two runners that change the same files at the same time lose no version", lost.length === 0, lost);
 
   const git = (runner: typeof first, ...args: string[]) => {
-    const identity = ["-c", "user.name=Ada", "-c", "user.email=ada@example.com"];
-    const done = spawnSync("git", ["-C", join(runner.files, "Shared", "repo"), ...identity, ...args], {
-      encoding: "utf8",
-    });
+    const done = gitIn(join(runner.files, "Shared", "repo"), ...args);
     return { ok: done.status === 0, text: done.stdout.trim() };
   };
   mkdirSync(join(home.files, "Shared", "repo"));

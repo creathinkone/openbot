@@ -1891,7 +1891,6 @@ async function ownerOnlyChoices(): Promise<void> {
         url: new URL(request.url ?? "/", "http://127.0.0.1"),
         request,
         member: { role },
-        agentLevel: () => "manage",
         json: (status, body) => {
           json(response, status, body);
           return "handled";

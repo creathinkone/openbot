@@ -17,7 +17,7 @@ export interface TeamApiRunnerChoices {
   looks(): RunnerLook[];
 }
 
-type RunnerChoicesContext = Pick<TeamApiRequestContext, "agentLevel" | "json" | "method" | "request" | "url"> & {
+type RunnerChoicesContext = Pick<TeamApiRequestContext, "json" | "method" | "request" | "url"> & {
   readonly member: Pick<TeamApiRequestContext["member"], "role">;
 };
 
@@ -25,14 +25,13 @@ export async function routeRunnerChoices(
   context: RunnerChoicesContext,
   choices: TeamApiRunnerChoices | undefined,
 ): Promise<RouteOutcome> {
-  const { method, url, request, json, member, agentLevel } = context;
+  const { method, url, request, json, member } = context;
   if (method !== "POST" || !RUNNER_CHOICES_CODECS.has(url.pathname)) return "unmatched";
   requireOwner(member.role);
   const invalid = sourceText("error.team.requestFailed");
   const body = await readJson(request);
   if (url.pathname === RUNNER_CHOICES_ROUTES.read) {
     const chat = validInput(decodeRunnerChat, body, invalid);
-    if (agentLevel(chat.agentId) === "none") throw new HttpError(404, sourceText("error.team.agentNotFound"));
     return json(200, { chat: choices?.read(chat) ?? null });
   }
   if (url.pathname === RUNNER_CHOICES_ROUTES.list) return json(200, { runners: (await choices?.list()) ?? [] });

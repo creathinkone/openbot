@@ -1,5 +1,5 @@
 import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
-import { createServer, type Server } from "node:http";
+import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import type { DynamicRecord } from "@openbot/contracts/runtime-values";
@@ -16,6 +16,7 @@ import { refusedWith } from "../src/main/runner-services";
 import { HttpError } from "../src/main/team-api/http-error";
 import { type RunnerDoors, routeRunner } from "../src/main/team-api/route-runner";
 import { type E2eCheck, finishChecks, makeRecord } from "./e2e-report";
+import { listenLocally } from "./provider-fakes/host";
 import { waitFor } from "./wait-for";
 
 const OUT = join(resolve(import.meta.dirname, ".."), ".openbot-build", "runner-e2e");
@@ -154,7 +155,7 @@ export class Lines {
   }
 }
 
-function serveRunner(runner: () => RunnerHost, role: () => RunnerRole, doors: RunnerDoors): Promise<Server> {
+function serveRunner(runner: () => RunnerHost, role: () => RunnerRole, doors: RunnerDoors) {
   const server = createServer((request, response) => {
     const url = new URL(request.url ?? "/", "http://runner");
     const json = (status: number, value: object | null) => {
@@ -167,7 +168,7 @@ function serveRunner(runner: () => RunnerHost, role: () => RunnerRole, doors: Ru
       json(error instanceof HttpError ? error.status : 500, { error: String(error) });
     });
   });
-  return new Promise((ready) => server.listen(0, "127.0.0.1", () => ready(server)));
+  return listenLocally(server);
 }
 
 export interface Link {
@@ -242,9 +243,7 @@ export async function runnerWorld(
   });
   await door.restore();
   const server = await serveRunner(() => current, options.role, door);
-  const address = server.address();
-  if (!address || typeof address === "string") throw new Error("The test server has no port.");
-  const { port } = address;
+  const { port } = server;
 
   const computers = (link: Link): RunnerComputers => ({
     list: () => [
@@ -309,8 +308,7 @@ export async function runnerWorld(
   const close = async (): Promise<void> => {
     await run(current.dispose());
     door.close();
-    server.close();
-    server.closeAllConnections();
+    await server.close();
     rmSync(root, { recursive: true, force: true });
   };
 
