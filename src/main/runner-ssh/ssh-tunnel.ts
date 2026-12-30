@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { connect, createServer } from "node:net";
 import { isDynamicRecord, isString } from "@openbot/contracts/runtime-values";
+import { RUNNER_ROUTES } from "@openbot/contracts/team-protocol/runner-v1";
 import { sourceText } from "@openbot/i18n/source";
 import { createOpenBotLogger, toLogValue } from "@openbot/logging";
 import { Deferred, Effect, Fiber, Schema } from "effect";
@@ -24,11 +25,17 @@ const READY_LIMIT_MS = 20_000;
 const FORWARD_LIMIT_MS = 60_000;
 const READY_POLL_MS = 150;
 const HELLO_TIMEOUT_MS = 5_000;
-const HEARTBEAT_MS = 10_000;
-const LOST_HEARTBEATS = 2;
+const QUIET_CHECK_MS = 500;
+const QUIET_IDLE_MS = 10_000;
+const QUIET_READ_MS = 3_000;
+const QUIET_REQUEST_MS = 1_000;
+const SILENT_LIMIT_MS = 2_000;
+const SILENT_LIMIT_MAX_MS = 15_000;
+const SILENT_LIMIT_HELLOS = 5;
+const SLOW_UPLOAD_BYTES_PER_MS = 256;
 const PROOF_KEPT_MS = 1_000;
 const RETRY_FIRST_MS = 250;
-const RETRY_MAX_MS = 15_000;
+const RETRY_MAX_MS = 5 * 60_000;
 const STABLE_MS = 5_000;
 const HOLD_COMMAND = "cat || findstr x";
 const ERRORS_KEPT = 16_000;
@@ -103,11 +110,21 @@ function newNonce(): string {
   return randomBytes(16).toString("hex");
 }
 
-async function sayHello(port: number, homeId: string, door: SshDoor): Promise<Hello> {
+async function textOf(response: Response, heard: () => void): Promise<string> {
+  const decoder = new TextDecoder();
+  let text = "";
+  for await (const piece of response.body ?? []) {
+    heard();
+    text += decoder.decode(piece, { stream: true });
+  }
+  return text + decoder.decode();
+}
+
+async function sayHello(port: number, homeId: string, door: SshDoor, limitMs = HELLO_TIMEOUT_MS): Promise<Hello> {
   const nonce = newNonce();
   try {
     const response = await fetch(`http://127.0.0.1:${port}${RUNNER_HELLO_PATH}?home=${homeId}&nonce=${nonce}`, {
-      signal: AbortSignal.timeout(HELLO_TIMEOUT_MS),
+      signal: AbortSignal.timeout(limitMs),
       redirect: "error",
     });
     const answer = await response.json().catch(() => null);
@@ -128,6 +145,9 @@ export class SshTunnel {
   #problem: string | null = null;
   #renewed = false;
   #wake = Deferred.makeUnsafe<void>();
+  readonly #inFlight = { reads: 0, requests: 0, uploadBytes: 0 };
+  #heardAt = 0;
+  #helloMs = 0;
 
   constructor(options: SshTunnelOptions) {
     this.#options = options;
@@ -186,6 +206,28 @@ export class SshTunnel {
   }
 
   async #exchange(open: OpenDoor, path: string, body: string, signals: readonly AbortSignal[]) {
+    const kind = path === RUNNER_ROUTES.read ? "reads" : "requests";
+    this.#inFlight[kind] += 1;
+    this.#inFlight.uploadBytes += body.length;
+    try {
+      return await this.#post(open, path, body, signals);
+    } finally {
+      this.#inFlight[kind] -= 1;
+      this.#inFlight.uploadBytes -= body.length;
+    }
+  }
+
+  #quietLimit(): number {
+    if (this.#inFlight.requests > 0) return QUIET_REQUEST_MS;
+    return this.#inFlight.reads > 0 ? QUIET_READ_MS : QUIET_IDLE_MS;
+  }
+
+  #silentLimit(): number {
+    const usual = Math.max(SILENT_LIMIT_MS, this.#helloMs * SILENT_LIMIT_HELLOS);
+    return Math.min(SILENT_LIMIT_MAX_MS, usual + this.#inFlight.uploadBytes / SLOW_UPLOAD_BYTES_PER_MS);
+  }
+
+  async #post(open: OpenDoor, path: string, body: string, signals: readonly AbortSignal[]) {
     const key = runnerDoorKey(open.door.token);
     const place = { port: open.door.port, challenge: open.challenge };
     const nonce = newNonce();
@@ -202,7 +244,9 @@ export class SshTunnel {
       signal: AbortSignal.any([...signals, open.lost.signal]),
     });
     const { status } = response;
-    const text = await response.text();
+    const text = await textOf(response, () => {
+      this.#heardAt = Date.now();
+    });
     const proof = response.headers.get(RUNNER_PROOF_HEADER) ?? "";
     if (!sameText(proof, doorAnswerProof(key, place, { path, nonce, status, text })))
       throw new Error("The answer has no valid proof.");
@@ -212,7 +256,7 @@ export class SshTunnel {
   async #proven(): Promise<OpenDoor | null> {
     const open = this.#open;
     if (!open || Date.now() - open.provenAt < PROOF_KEPT_MS) return open;
-    const hello = await sayHello(open.port, this.#options.homeId, open.door);
+    const hello = await sayHello(open.port, this.#options.homeId, open.door, this.#silentLimit());
     if (hello.state === "ready") return this.#prove(open, hello.challenge);
     this.#doubt(open);
     return null;
@@ -221,6 +265,7 @@ export class SshTunnel {
   #prove(open: OpenDoor, challenge: string): OpenDoor {
     const proven = { ...open, challenge, provenAt: Date.now() };
     if (this.#open?.lost === open.lost) this.#open = proven;
+    this.#heardAt = proven.provenAt;
     return proven;
   }
 
@@ -244,7 +289,11 @@ export class SshTunnel {
         Effect.scoped,
       );
       if (Date.now() - startedAt >= STABLE_MS || (this.#renewed && !renewedBefore)) wait = RETRY_FIRST_MS;
-      yield* Effect.raceFirst(Effect.sleep(wait), this.#woken());
+      const woken = yield* Effect.raceFirst(
+        Effect.sleep(wait * (0.5 + Math.random() / 2)).pipe(Effect.as(false)),
+        this.#woken().pipe(Effect.as(true)),
+      );
+      if (woken) wait = RETRY_FIRST_MS;
     }
   });
 
@@ -301,9 +350,11 @@ export class SshTunnel {
         yield* Effect.sleep(READY_POLL_MS);
       }
       const readyBy = Date.now() + (this.#options.readyLimitMs ?? READY_LIMIT_MS);
+      let askedAt = Date.now();
       let answer = yield* hello;
       while (answer.state === "silent" && Date.now() < readyBy) {
         yield* Effect.sleep(READY_POLL_MS);
+        askedAt = Date.now();
         answer = yield* hello;
       }
       if (answer.state !== "ready") {
@@ -314,7 +365,10 @@ export class SshTunnel {
       const lost = new AbortController();
       yield* Effect.acquireRelease(
         Effect.sync(() => {
-          this.#open = { port, door, challenge, provenAt: Date.now(), lost };
+          const provenAt = Date.now();
+          this.#open = { port, door, challenge, provenAt, lost };
+          this.#heardAt = provenAt;
+          this.#helloMs = provenAt - askedAt;
           this.#problem = null;
           logger.info("Opened an SSH connection to a runner.");
           this.#options.changed();
@@ -326,17 +380,24 @@ export class SshTunnel {
             this.#options.changed();
           }),
       );
-      for (let missed = 0; missed < LOST_HEARTBEATS; ) {
-        if (missed === 0) yield* Effect.raceFirst(Effect.sleep(HEARTBEAT_MS), this.#woken());
-        const beat = yield* hello;
+      for (;;) {
+        const woken = yield* Effect.raceFirst(
+          Effect.sleep(QUIET_CHECK_MS).pipe(Effect.as(false)),
+          this.#woken().pipe(Effect.as(true)),
+        );
+        if (!woken && Date.now() - this.#heardAt < this.#quietLimit()) continue;
+        const checkedAt = Date.now();
+        const beat = yield* Effect.promise(() => sayHello(port, homeId, door, this.#silentLimit()));
         if (beat.state === "refused") {
           this.#renewed = yield* this.#options.doorRefused();
           break;
         }
-        if (beat.state === "ready") {
-          this.#open = { port, door, challenge: beat.challenge, provenAt: Date.now(), lost };
+        if (beat.state !== "ready") {
+          if (this.#heardAt > checkedAt) continue;
+          break;
         }
-        missed = beat.state === "ready" ? 0 : missed + 1;
+        this.#heardAt = Date.now();
+        this.#open = { port, door, challenge: beat.challenge, provenAt: this.#heardAt, lost };
       }
       logger.info("An SSH connection to a runner stopped answering. OpenBot opens it again.");
     });

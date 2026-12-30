@@ -1,5 +1,5 @@
 import { type ChildProcess, execFileSync, spawn } from "node:child_process";
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { connect } from "node:net";
@@ -436,9 +436,55 @@ async function frozen({ ssh, sshd, start, gate, openGate }: World): Promise<void
   for (const child of sshd.children) child.kill("SIGSTOP");
   openGate("c");
   const at = Date.now();
-  ssh.wake();
   await agent.lines.until("turn/completed", 30_000);
-  check("a frozen SSH connection is replaced in seconds", Date.now() - at < 16_000, Date.now() - at);
+  check("home sees a frozen SSH connection while an agent works", Date.now() - at < 8_000, Date.now() - at);
+}
+
+async function frozenRequest({ ssh, sshd, link, runnerRoot, homeRoot, service }: World): Promise<void> {
+  await run(ssh.connect(RUNNER_ID, "vps"));
+  await until(() => ssh.isUp(RUNNER_ID));
+  setLink(link, false);
+  const ada = { id: "agent-ada", workspacePath: join(homeRoot, "Agents", "agent-ada") };
+  const sync = () => run(service.syncAgent(ada, RUNNER_ID, () => ({ workspace: true, shared: true })));
+  mkdirSync(ada.workspacePath, { recursive: true });
+  for (let file = 0; file < 40; file += 1)
+    writeFileSync(join(ada.workspacePath, `${file}.bin`), randomBytes(1024 * 1024));
+  const [first] = sshd.children;
+  await sync();
+  check(
+    "a large copy keeps its SSH connection",
+    first !== undefined && sshd.children.size === 1 && sshd.children.has(first),
+  );
+  const copied = join(runnerRoot, service.store.homeId, "Agents", "agent-ada");
+  check("the files arrive over SSH", existsSync(join(copied, "39.bin")));
+  setLink(link, true);
+  for (const child of sshd.children) child.kill("SIGSTOP");
+  const at = Date.now();
+  await sync();
+  check("a request leaves a frozen SSH connection in seconds", Date.now() - at < 5_000, Date.now() - at);
+}
+
+async function backOnline({ ssh, sshd, link }: World): Promise<void> {
+  await run(ssh.connect(RUNNER_ID, "vps"));
+  await until(() => ssh.isUp(RUNNER_ID));
+  ssh.serversChanged();
+  setLink(link, false);
+  ssh.serversChanged();
+  sshd.stop();
+  for (const child of sshd.children) child.kill("SIGKILL");
+  await until(() => !ssh.isUp(RUNNER_ID));
+  const launches = new Set<ChildProcess>();
+  await until(() => {
+    for (const child of sshd.children) launches.add(child);
+    return false;
+  }, 17_000);
+  check("home waits longer after each failed connection", launches.size < 8, launches.size);
+  sshd.restart();
+  setLink(link, true);
+  const at = Date.now();
+  ssh.serversChanged();
+  check("SSH opens at once when the runner is online again", await until(() => ssh.isUp(RUNNER_ID), 5_000));
+  check("it does not wait for its next try", Date.now() - at < 3_000, Date.now() - at);
 }
 
 async function listenAs(
@@ -783,6 +829,8 @@ const scenarios = {
   overSsh,
   fallback,
   frozen,
+  frozenRequest,
+  backOnline,
   doors,
   takenPort,
   badAnswers,

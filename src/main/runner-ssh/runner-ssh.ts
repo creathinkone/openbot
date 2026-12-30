@@ -83,6 +83,7 @@ export class RunnerSsh {
   readonly #writes = Semaphore.makeUnsafe(1);
   readonly #adds = Semaphore.makeUnsafe(1);
   readonly #connecting = new Set<string>();
+  #online: ReadonlySet<string> = new Set();
   #saved = new Map<string, SavedRoute>();
   #writePath: string;
   #adding: Fiber.Fiber<RunnerSshAdded, RunnerFailure> | null = null;
@@ -112,6 +113,9 @@ export class RunnerSsh {
       const target = parseSshAddress(saved.address);
       if (door && target) this.#keep(serverId, target, door);
     }
+    const before = this.#online;
+    this.#online = new Set(this.#options.servers().flatMap(({ id, online }) => (online ? [id] : [])));
+    for (const id of this.#online) if (!before.has(id)) this.#routes.get(id)?.tunnel.wake();
   }
 
   wake(): void {

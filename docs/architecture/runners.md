@@ -93,8 +93,11 @@ channel itself, such as a gap in the events, is a lost link.
   is off opens none. To find which server an SSH address is, the owner can get a trial token for 2 minutes. It is
   only in memory, and it only proves which server answers.
 - **Tunnel** (`src/main/runner-ssh/ssh-tunnel.ts`): the `ssh` program of the computer with
-  `LocalForward` and keepalive. Forwards from the SSH settings of the user can fail without an effect on it. It checks the door each 10 seconds and when the
-  computer wakes, and opens again after 0.25 to 15 seconds. Another program can take the port, so the home never sends
+  `LocalForward` and keepalive. Forwards from the SSH settings of the user can fail without an effect on it. It checks the door when the
+  computer wakes and when nothing arrives: after 1 second for a request, 3 seconds for a wait for output, and 10 seconds with no
+  work. With no answer in 2 seconds the connection closes, and its requests continue over WebRTC. A slow link and an upload get more
+  time, 15 seconds at most, so a busy connection stays. It opens again after 0.25 seconds. Each failed try doubles the wait, with a
+  random part, to 5 minutes at most. A wake, or a runner that comes online, starts a try at once. Another program can take the port, so the home never sends
   the token: the door proves that it knows the token, and the home signs each request with it. A proof names the port
   and the start of the door, so another program cannot use it at the real door. A signature covers the body and
   a nonce that the door accepts once, so nobody can send a captured request again. The door also signs each answer with
