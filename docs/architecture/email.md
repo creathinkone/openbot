@@ -208,7 +208,10 @@ adapter: Graph only sends, and only when SMTP is off.
 - SMTP uses a pool of one connection for each account. It closes after 60 s without a send, and it
   never sends a message again after a failure. A send returns when the server accepts the message.
   The Sent copy, `\Answered` on the replied message and then the delete of the sent draft run after
-  that, and then `email-changed` goes out. `\Answered` does not depend on the Sent copy. Until the
+  that, and then `email-changed` goes out. `\Answered` does not depend on the Sent copy. A
+  draft that a client sends from Drafts has no `replyTo`. The host then takes the replied message from
+  the `In-Reply-To` of the draft and looks for it in the folders, the inbox first. This is the last
+  step, after the delete of the draft, so a long search cannot keep a sent draft. Until the
   draft is deleted, the host leaves it out of the lists and threads, so that nobody sends it again.
 - `EmailSendInput.from` sets the From header and the envelope sender. It must be the primary address
   or an alias of the account, or, with `catchAll`, an address on the primary domain
@@ -932,7 +935,10 @@ and no capability or client change is needed. `application-services.ts` gives th
   Email page.
 - `email_send` writes new mail or a reply (`replyTo`, `replyAll`). A reply goes from the address of
   the mailbox that got the mail, to its sender, and `replyAll` adds the other people as Cc. The
-  default signature of the mailbox is added as text. When there is none, or the library cannot be
+  default signature of the mailbox is added as text, and the letter holds its ID, so a sent mail also
+  has the signature card and its logo. The Send card shows only the text. When the text of the
+  signature changes before the send, the mail goes with the approved text and no signature card, and
+  `note` in the answer says so. When there is no default signature, or the library cannot be
   read, the answer to the agent says so in `note`, and the card says it in the field "Signature". The
   card leaves it out on a server with no signatures at all. A reply also has the message that it
   answers below the signature (`emailQuote` in `packages/contracts/src/email-quote.ts`): an "Original
@@ -1017,8 +1023,8 @@ The answers go through `redactMcpForAgent`, and the subject and text of a sent m
 
 - OAuth sign-in for Gmail (Gmail needs an app password).
 - A shared Microsoft 365 mailbox that has no sign-in of its own.
-- Attachments and signature cards in mail that an agent sends. A draft keeps the text of a template,
-  not its design.
+- Attachments in mail that an agent sends. A draft that an agent saves keeps the text of a template
+  and of a signature card, not their design.
 - Agent changes to the default mailbox, the Email switch and the mailbox accounts. Only owners and
   admins can change them, and an agent can act for a member.
 
@@ -1031,7 +1037,8 @@ The answers go through `redactMcpForAgent`, and the subject and text of a sent m
   message in a reply (also in the designs and in a changed draft), the send card for a member, a
   refused send, draft mode, Email off, and the folders, tags, rules, icons and order of
   `email_mailboxes` and `email_organize`, and the signatures and templates of `email_templates`
-  with a template send. It writes `.openbot-build/email-agent-tools-e2e/report.json`.
+  with a template send, and a send with a signature card. It writes
+  `.openbot-build/email-agent-tools-e2e/report.json`.
 - `scripts/email-microsoft-sign-in-e2e.ts` (`bun run test:email-microsoft-sign-in`) signs in through the
   real relay against a stand-in for Microsoft that checks PKCE and accepts each refresh token once, and
   against IMAP and SMTP servers that accept only XOAUTH2. It covers a declined, cancelled and
