@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { mkdir } from "node:fs/promises";
-import { join, posix, relative, sep } from "node:path";
+import { isAbsolute, join, posix, relative, sep } from "node:path";
 import {
   type AgentProviderId,
   type AgentSummary,
@@ -21,7 +21,7 @@ import {
 } from "@openbot/contracts/team-protocol/runner-v1";
 import { sourceText } from "@openbot/i18n/source";
 import { createOpenBotLogger } from "@openbot/logging";
-import { Deferred, Effect, Result } from "effect";
+import { Deferred, Effect, Option, Result } from "effect";
 import type { AgentCliInfo } from "../cli";
 import { isPathInside } from "../path-containment";
 import type { ProcessLaunch, ProcessLaunchOptions } from "../process-launch";
@@ -40,6 +40,7 @@ import { RunnerPaths, slashRoot } from "./runner-paths";
 import { runnerPlatform } from "./runner-process-host";
 import type { RunnerStore } from "./runner-store";
 import { SyncFolder } from "./sync-folder";
+import { COPIED_FILE_BYTES, MARKER_SUFFIX } from "./sync-plan";
 import { type IdleRepositories, noRepositories, OpenTurns, TurnFiles } from "./turn-files";
 
 const logger = createOpenBotLogger("runner-service");
@@ -48,6 +49,7 @@ const OPEN_KEPT_MS = 60_000;
 const CLOSED_KEPT_MS = 5_000;
 const SHOWN_SYNC_FILES = 20;
 const TRANSFER_TRIES = 2;
+const FETCH_ANSWER_MS = 45_000;
 const SHARED_FOLDER = "Shared";
 const TRANSFER_FILE = /Shared[\\/]+Transfers[\\/]+(generated[\\/]+)?([^"\\/\s]+)/gu;
 const GENERATED_FILES = "generated";
@@ -99,6 +101,19 @@ interface RunnerState extends RunnerComputer {
   readonly providers: readonly RunnerProviderId[];
 }
 
+interface Fetch {
+  readonly end: Deferred.Deferred<void, RunnerFailure>;
+  readonly total: number;
+  done: number;
+}
+
+export interface FetchedFiles {
+  readonly path: string;
+  readonly files: number;
+  readonly copy: boolean;
+  readonly arriving: { readonly done: number; readonly total: number } | null;
+}
+
 interface RunnerServiceOptions {
   readonly store: RunnerStore;
   readonly computers: RunnerComputers;
@@ -125,6 +140,7 @@ export class RunnerService {
   readonly #open = new Map<string, OpenRunner>();
   readonly #syncing = new Map<string, SyncProgress>();
   readonly #syncProblems = new Map<string, string>();
+  readonly #fetches = new Map<string, Fetch>();
   readonly #lostTransfers = new Map<string, string>();
   readonly #unfinishedSyncs = new Set<string>();
   readonly #incompleteRepositories = new Map<string, number>();
@@ -251,6 +267,8 @@ export class RunnerService {
       return yield* runnerFailed(
         sourceText("error.runner.providerSignIn", { provider: providerName, name: opened.computer.name }),
       );
+    for (const folder of [this.#folderOf(agent.workspacePath), SHARED_FOLDER])
+      if (folder !== null) yield* this.#sync.findNotCopied(runnerId, folder).pipe(Effect.ignore);
     const configDirectory = join(this.#userDataPath, "runner-state", runnerId);
     yield* runnerIO(() => mkdir(configDirectory, { recursive: true, mode: 0o700 }));
     const launch = (options: ProcessLaunchOptions) => {
@@ -566,10 +584,16 @@ export class RunnerService {
         (count, _result, place) => count + (this.#incompleteRepositories.get(`${key}\n${place}`) ?? 0),
         0,
       );
+      const tooLarge = synced.success.flatMap((result) => result.tooLarge)[0];
       if (incomplete > 0)
         this.#showProblem(key, sourceText("error.runner.repositoriesIncomplete", { count: String(incomplete) }));
       else if (unfinished > 0 && again)
         this.#showProblem(key, sourceText("error.runner.filesUnfinished", { count: String(unfinished) }));
+      else if (tooLarge !== undefined)
+        this.#showProblem(
+          key,
+          sourceText("error.runner.fileTooLarge", { path: posix.basename(tooLarge), name: opened.computer.name }),
+        );
       else if (this.#syncProblems.delete(key)) this.#notify();
       return;
     }
@@ -693,14 +717,114 @@ export class RunnerService {
     if (owner.runnerId) yield* this.#syncUnlessLost(owner, owner.runnerId);
     const copy = readerRunnerId !== null && readerRunnerId !== owner.runnerId;
     if (copy && this.#sync.knows(readerRunnerId, workspace)) yield* this.#syncUnlessLost(owner, readerRunnerId);
+    if (!copy && readerRunnerId !== null) return yield* this.#fetchOwn(owner, workspace, readerRunnerId, path);
     const wanted = `${workspace}/${path}`;
     const { files } = yield* this.#home.list(workspace);
     const found = files.filter((file) => file.path === wanted || file.path.startsWith(`${wanted}/`));
     if (found.length === 0) return yield* runnerFailed(sourceText("error.runner.fileMissing", { path }));
     const root = copy ? `${FETCHED_FILES}/${owner.id}` : workspace;
     if (copy) yield* this.#copyFetched(readerRunnerId, root, path, found, workspace);
-    return { path: join(this.#openbotRoot, ...root.split("/"), ...path.split("/")), files: found.length, copy };
+    return {
+      path: join(this.#openbotRoot, ...root.split("/"), ...path.split("/")),
+      files: found.length,
+      copy,
+      arriving: null,
+    } satisfies FetchedFiles;
   }).bind(this);
+
+  readonly #fetchOwn = Effect.fn("RunnerService.fetchOwn")(function* (
+    this: RunnerService,
+    owner: Pick<AgentSummary, "id" | "workspacePath">,
+    workspace: string,
+    runnerId: string,
+    asked: string,
+  ) {
+    const path = asked.endsWith(MARKER_SUFFIX) ? asked.slice(0, -MARKER_SUFFIX.length) : asked;
+    const places = isAbsolute(path) ? [this.#folderOf(path)] : [`${workspace}/${path}`, path];
+    for (const place of places) {
+      const folder = [workspace, SHARED_FOLDER].find((root) => place === root || place?.startsWith(`${root}/`));
+      if (!place || !folder) continue;
+      const { files } = yield* this.#home.list(folder);
+      const found = files.filter((file) => file.path === place || file.path.startsWith(`${place}/`));
+      if (found.length === 0) continue;
+      const big = found.filter(({ size }) => size > COPIED_FILE_BYTES);
+      const arriving = big.length === 0 ? null : yield* this.#bring(runnerId, place, folder, big);
+      if (arriving === null) yield* this.syncAgent(owner, runnerId, noRepositories).pipe(Effect.ignore);
+      return {
+        path: join(this.#openbotRoot, ...place.split("/")),
+        files: found.length,
+        copy: false,
+        arriving,
+      } satisfies FetchedFiles;
+    }
+    return yield* runnerFailed(sourceText("error.runner.fileMissing", { path }));
+  });
+
+  readonly #bring = Effect.fn("RunnerService.bring")(function* (
+    this: RunnerService,
+    runnerId: string,
+    place: string,
+    folder: string,
+    files: readonly RunnerFileEntry[],
+  ) {
+    const key = `${runnerId}\n${place}`;
+    const running = this.#fetches.get(key);
+    const fetch = running ?? {
+      end: Deferred.makeUnsafe<void, RunnerFailure>(),
+      total: files.reduce((sum, { size }) => sum + size, 0),
+      done: 0,
+    };
+    if (!running) {
+      const opened = yield* this.#openRunner(runnerId);
+      this.#fetches.set(key, fetch);
+      Effect.runFork(
+        this.#bringFiles(this.#patientFolder(opened), folder, files, fetch).pipe(
+          Effect.onExit((exit) =>
+            Effect.sync(() => {
+              this.#fetches.delete(key);
+              Deferred.doneUnsafe(fetch.end, exit);
+            }),
+          ),
+          Effect.ignore,
+        ),
+      );
+    }
+    const ended = yield* Deferred.await(fetch.end).pipe(Effect.timeoutOption(FETCH_ANSWER_MS));
+    return Option.isSome(ended) ? null : { done: fetch.done, total: fetch.total };
+  });
+
+  readonly #bringFiles = Effect.fn("RunnerService.bringFiles")(function* (
+    this: RunnerService,
+    side: RemoteFolder,
+    folder: string,
+    files: readonly RunnerFileEntry[],
+    fetch: Fetch,
+  ) {
+    const there = new Set((yield* side.list(folder)).files.map((file) => file.path));
+    for (const file of files) {
+      const before = fetch.done;
+      const arrived =
+        there.has(file.path) ||
+        (yield* copyFileBetween(this.#home, side, file, null, file.path, (bytes) => {
+          fetch.done = before + bytes;
+        }));
+      if (!arrived)
+        return yield* runnerFailed(sourceText("error.runner.fileNotCopied", { path: posix.basename(file.path) }));
+      fetch.done = before + file.size;
+    }
+  });
+
+  notCopied(agent: Pick<AgentSummary, "workspacePath">, runnerId: string): { path: string; size: number }[] {
+    const workspace = this.#folderOf(agent.workspacePath);
+    if (workspace === null) return [];
+    return [
+      ...this.#sync.notCopied(runnerId, workspace).map(({ path, size }) => ({
+        path: path.slice(workspace.length + 1),
+        size,
+      })),
+      ...this.#sync.notCopied(runnerId, SHARED_FOLDER).map(({ path, size }) => ({ path, size })),
+    ];
+  }
 
   readonly #copyFetched = Effect.fn("RunnerService.copyFetched")(function* (
     this: RunnerService,

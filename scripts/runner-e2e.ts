@@ -20,6 +20,7 @@ import { type DynamicRecord, isDynamicRecord } from "@openbot/contracts/runtime-
 import { decodeRunnerLooks, decodeSaveRunnerLook } from "@openbot/contracts/team-protocol/runner-choices-v1";
 import { decodeRunnerListFilesAnswer, RUNNER_CODECS, RUNNER_ROUTES } from "@openbot/contracts/team-protocol/runner-v1";
 import { Effect } from "effect";
+import { runnerInstructions } from "../src/backend/agent/runner-files-tool";
 import { FolderSync } from "../src/backend/runners/folder-sync";
 import { runnerVariables } from "../src/backend/runners/runner-environment";
 import { RunnerFailure, RunnerRefused } from "../src/backend/runners/runner-failure";
@@ -1094,6 +1095,92 @@ async function looks(): Promise<void> {
   check("only a known icon or a small picture is accepted", refused.length === 5, refused);
 }
 
+async function bigFiles(): Promise<void> {
+  const { homeRoot, runnerRoot } = world;
+  const { store, service } = await world.home(newLink());
+  const cleo = { id: "agent-cleo", workspacePath: join(homeRoot, "Agents", "agent-cleo"), runnerId: RUNNER_ID };
+  const away = join(runnerRoot, store.homeId);
+  const [here, there] = [cleo.workspacePath, join(away, "Agents", "agent-cleo")];
+  const MB = 1024 * 1024;
+  const big = (letter: string, size = 21) => letter.repeat(size * MB);
+  const sync = () => run(service.syncAgent(cleo, RUNNER_ID, () => ({ workspace: true, shared: true })));
+  const marker = (path: string) => `${path}.not-copied`;
+  const text = (path: string) => (existsSync(path) ? readFileSync(path, "utf8") : null);
+  mkdirSync(join(here, "media"), { recursive: true });
+  mkdirSync(join(here, "app", ".git"), { recursive: true });
+  writeFileSync(join(here, "notes.md"), "notes");
+  writeFileSync(join(here, "media", "film.mp4"), big("f"));
+  writeFileSync(join(here, "app", ".git", "HEAD"), "ref: refs/heads/main\n");
+  writeFileSync(join(here, "app", "model.bin"), big("m"));
+  writeFileSync(join(homeRoot, "Shared", "archive.zip"), big("z"));
+  await sync();
+  const film = join(there, "media", "film.mp4");
+  check(
+    "a big file is not copied, and a marker in its place says how to get it",
+    !existsSync(film) && text(marker(film))?.includes('read_agent with the path "media/film.mp4"') === true,
+    text(marker(film)),
+  );
+  check(
+    "a big file in the shared folder has a marker too",
+    text(marker(join(away, "Shared", "archive.zip")))?.includes('"Shared/archive.zip"') === true,
+  );
+  check("a big file of a Git project is copied", existsSync(join(there, "app", "model.bin")));
+  const listed = service.notCopied(cleo, RUNNER_ID).map(({ path }) => path);
+  const told = runnerInstructions("Office", "MacBook", service.notCopied(cleo, RUNNER_ID));
+  check(
+    "the instructions of the agent name each big file",
+    listed.join() === "media/film.mp4,Shared/archive.zip" && listed.every((path) => told.includes(`"${path}" (21 MB)`)),
+    listed,
+  );
+  await sync();
+  check(
+    "a marker never comes home",
+    !existsSync(marker(join(here, "media", "film.mp4"))) && existsSync(join(here, "media", "film.mp4")),
+  );
+  rmSync(marker(film));
+  await sync();
+  check(
+    "a deleted marker comes back, and the file stays",
+    existsSync(marker(film)) && existsSync(join(here, "media", "film.mp4")),
+  );
+  const got = await run(service.fetchAgentFiles(cleo, RUNNER_ID, "media/film.mp4.not-copied"));
+  check(
+    "an agent gets its big file at its usual place",
+    got.arriving === null &&
+      got.path === join(here, "media", "film.mp4") &&
+      text(film) === big("f") &&
+      !existsSync(marker(film)),
+    got,
+  );
+  const shared = join(homeRoot, "Shared", "archive.zip");
+  await Promise.all([1, 2].map(() => run(service.fetchAgentFiles(cleo, RUNNER_ID, shared))));
+  check("two requests for one shared file bring it one time", text(join(away, "Shared", "archive.zip")) === big("z"));
+  writeFileSync(film, big("n"));
+  await sync();
+  check("a change to a fetched file comes home", text(join(here, "media", "film.mp4")) === big("n"));
+  writeFileSync(join(there, "huge.bin"), big("h", 101));
+  const [workspace] = await sync();
+  check(
+    "a new file over 100 MB stays on the runner, and OpenBot knows it",
+    workspace?.tooLarge.join() === "Agents/agent-cleo/huge.bin" && !existsSync(join(here, "huge.bin")),
+    workspace,
+  );
+  rmSync(join(there, "huge.bin"));
+  writeFileSync(join(here, "movie.mkv"), big("k", 101));
+  await sync();
+  const before = existsSync(marker(join(there, "movie.mkv")));
+  await run(service.fetchAgentFiles(cleo, RUNNER_ID, "movie.mkv"));
+  check(
+    "a file over 100 MB has a marker and can be fetched",
+    before && text(join(there, "movie.mkv")) === big("k", 101),
+  );
+  writeFileSync(join(here, "gone.bin"), big("g"));
+  await sync();
+  rmSync(join(here, "gone.bin"));
+  await sync();
+  check("a file deleted at home takes its marker with it", !existsSync(marker(join(there, "gone.bin"))));
+}
+
 async function twoRunners(): Promise<void> {
   const root = mkdtempSync(join(tmpdir(), "openbot-two-runners-"));
   const place = (name: string) => {
@@ -1168,6 +1255,7 @@ async function twoRunners(): Promise<void> {
 }
 
 await files().catch((error: unknown) => check("files finishes", false, String(error)));
+await bigFiles().catch((error: unknown) => check("big files finishes", false, String(error)));
 await twoRunners().catch((error: unknown) => check("two runners finishes", false, String(error)));
 await looks().catch((error: unknown) => check("looks finishes", false, String(error)));
 await world.close();

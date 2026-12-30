@@ -21,6 +21,7 @@ import { Effect, Semaphore } from "effect";
 import { yieldToEventLoop } from "../effect-boundary";
 import { sha256File } from "../file-hash";
 import { type RunnerFailure, runnerIO, runnerRefused, toRunnerFailure } from "./runner-failure";
+import { LARGE_FILE_BYTES } from "./sync-plan";
 
 const LEFT_OUT_FOLDERS: ReadonlySet<string> = new Set([
   "node_modules",
@@ -288,7 +289,8 @@ export class SyncFolder implements SyncSide {
   readonly #fileEntry = Effect.fn("SyncFolder.fileEntry")(function* (this: SyncFolder, path: string) {
     const target = join(this.#root, ...path.split("/"));
     const info = yield* runnerIO(() => stat(target, { bigint: true }));
-    if (info.size > BigInt(RUNNER_LIMITS.fileBytes)) return yield* runnerRefused(`${path} is too large.`);
+    const limit = path.split("/").includes(".git") ? LARGE_FILE_BYTES : RUNNER_LIMITS.fileBytes;
+    if (info.size > BigInt(limit)) return yield* runnerRefused(`${path} is too large.`);
     const stamp = `${info.size}:${info.mtimeNs}:${info.ctimeNs}:${info.ino}`;
     const known = this.#hashes.get(path);
     const hash = known?.stamp === stamp ? known.hash : yield* this.#hashOf(target);

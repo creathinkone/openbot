@@ -2591,8 +2591,12 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
               runners.store.rememberSession(sessionId, runnerId).pipe(Effect.ignore, Effect.forkIn(this.#scope)),
             );
         },
-        runnerInstructions: (runnerId) =>
-          runnerInstructions(this.#runners?.name(runnerId) ?? runnerId, this.#runners?.homeName() ?? "OpenBot"),
+        runnerInstructions: (agent, runnerId) =>
+          runnerInstructions(
+            this.#runners?.name(runnerId) ?? runnerId,
+            this.#runners?.homeName() ?? "OpenBot",
+            this.#runners?.notCopied(agent, runnerId) ?? [],
+          ),
         isArchivedThread: (threadId) => this.#tasks.isArchivedThread(threadId),
         shortRoutineCache: (agentId) => this.#routines.runsTooFarApartForLongCache(agentId),
         logRecovery: (agentId, provider, outcome) =>
@@ -4132,7 +4136,11 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
           ? {
               agentFiles: {
                 fetch: (owner: AgentSummary, reader: AgentSummary, path: string) =>
-                  runners.fetchAgentFiles(runners.placed(owner, owner.threadId), reader.runnerId ?? null, path),
+                  runners.fetchAgentFiles(
+                    owner.id === reader.id ? reader : runners.placed(owner, owner.threadId),
+                    reader.runnerId ?? null,
+                    path,
+                  ),
               },
             }
           : {}),

@@ -40,7 +40,7 @@ export const RUNNER_LIMITS = {
   terminals: 100,
   terminalCommand: 200_000,
   filesPerPage: 2_000,
-  fileBytes: 100 * 1024 * 1024,
+  fileBytes: 4 * 1024 * 1024 * 1024,
   error: 2_000,
 } as const;
 

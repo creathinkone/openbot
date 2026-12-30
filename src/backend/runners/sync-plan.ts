@@ -32,6 +32,8 @@ export interface SyncPlan {
   readonly forgotten: readonly string[];
   readonly steps: readonly SyncStep[];
   readonly repositories: readonly RepositoryPlan[];
+  readonly notCopied: readonly RunnerFileEntry[];
+  readonly tooLarge: readonly string[];
   readonly incomplete: readonly string[];
   readonly locked: readonly string[];
 }
@@ -44,6 +46,11 @@ interface SyncPlanInput {
   readonly repositories: boolean;
   readonly modes: boolean;
 }
+
+const MB = 1024 * 1024;
+export const COPIED_FILE_BYTES = 20 * MB;
+export const LARGE_FILE_BYTES = 100 * MB;
+export const MARKER_SUFFIX = ".not-copied";
 
 const PACK_INDEX = /\/objects\/(?:info\/|pack\/.*\.(?!pack$)[a-z]+$)/u;
 const GIT_OBJECT = /\/\.git\/(?:modules\/(?!.*\/(?:logs|refs)\/).+\/)?(?:lfs\/)?objects\//u;
@@ -62,6 +69,27 @@ function repositoryOf(path: string): string | null {
   const parts = path.split("/");
   const index = parts.indexOf(".git");
   return index === -1 ? null : parts.slice(0, index + 1).join("/");
+}
+
+function projectTest(files: readonly RunnerFileEntry[]): (path: string) => boolean {
+  const projects = files.flatMap(({ path }) =>
+    path.endsWith("/.git/HEAD") ? [path.slice(0, -".git/HEAD".length)] : [],
+  );
+  return (path) => projects.some((project) => path.startsWith(project));
+}
+
+export function filesNotCopied(
+  home: readonly RunnerFileEntry[],
+  isAtRunner: (path: string) => boolean,
+): RunnerFileEntry[] {
+  const inProject = projectTest(home);
+  return home.filter(
+    ({ path, size }) =>
+      size > COPIED_FILE_BYTES &&
+      !isAtRunner(path) &&
+      repositoryOf(path) === null &&
+      (size > LARGE_FILE_BYTES || !inProject(path)),
+  );
 }
 
 function isRepositoryWork(path: string): boolean {
@@ -91,6 +119,9 @@ export function planSync(input: SyncPlanInput): SyncPlan {
   const same = new Map<string, string>();
   const forgotten: string[] = [];
   const steps: SyncStep[] = [];
+  const tooLarge: string[] = [];
+  const notCopied = filesNotCopied(input.home.files, (path) => runner.has(path));
+  const staysAtHome = new Set(notCopied.map(({ path }) => path));
   const repositories = new Map<string, string[]>();
   const partial = new Set([...input.home.skipped, ...input.runner.skipped].map(repositoryOf));
   const incomplete: string[] = [];
@@ -133,7 +164,9 @@ export function planSync(input: SyncPlanInput): SyncPlan {
     if (homeVersion === runnerVersion) {
       if (homeVersion) same.set(path, homeVersion);
       else forgotten.push(path);
-    } else if (runnerVersion === before) steps.push(...copyOrRemove(path, "runner", atHome, atRunner));
+    } else if (atRunner && !atHome && before === undefined && atRunner.size > LARGE_FILE_BYTES) tooLarge.push(path);
+    else if (staysAtHome.has(path) && (runnerVersion === before || homeVersion !== before)) forgotten.push(path);
+    else if (runnerVersion === before) steps.push(...copyOrRemove(path, "runner", atHome, atRunner));
     else if (homeVersion === before) steps.push(...copyOrRemove(path, "home", atRunner, atHome));
     else if (atHome && atRunner && atHome.hash !== atRunner.hash)
       steps.push({ kind: "conflict", home: atHome, runner: atRunner });
@@ -186,7 +219,7 @@ export function planSync(input: SyncPlanInput): SyncPlan {
     return runnerChanged ? "to-home" : "to-runner";
   }
 
-  return { same, forgotten, steps, repositories: plannedRepositories, incomplete, locked };
+  return { same, forgotten, steps, repositories: plannedRepositories, notCopied, tooLarge, incomplete, locked };
 }
 
 function pathOf(step: SyncStep): string {

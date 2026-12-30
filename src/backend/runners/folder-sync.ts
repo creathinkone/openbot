@@ -16,12 +16,14 @@ import {
   runnerIO,
   toRunnerFailure,
 } from "./runner-failure";
-import type { SyncFolder, SyncSide } from "./sync-folder";
+import type { FolderListing, SyncFolder, SyncSide } from "./sync-folder";
 import {
   conflictPath,
   copiesGitObject,
+  filesNotCopied,
   fileVersion,
   isRepositoryDirection,
+  MARKER_SUFFIX,
   planSync,
   type RepositoryDirection,
   repositoryStages,
@@ -67,6 +69,7 @@ function decodeFiles(files: unknown): Map<string, string> {
 export interface SyncResult {
   readonly unfinished: number;
   readonly incomplete: number | null;
+  readonly tooLarge: readonly string[];
 }
 
 export interface SyncProgress {
@@ -99,12 +102,30 @@ interface CopyState {
   readonly modes: boolean;
 }
 
+function markerText({ path, size }: RunnerFileEntry): string {
+  const asked = JSON.stringify(path.replace(/^Agents\/[^/]+\//u, ""));
+  return [
+    `This is not the file. ${path.slice(path.lastIndexOf("/") + 1)} is ${Math.ceil(size / (1024 * 1024))} MB, so OpenBot did not copy it to this computer.`,
+    `To get it here, call openbot.read_agent with the path ${asked}. Then open the file at its usual place.`,
+    "",
+  ].join("\n");
+}
+
+function withoutMarkers(listing: FolderListing): { listing: FolderListing; markers: RunnerFileEntry[] } {
+  const isMarker = ({ path }: RunnerFileEntry) => path.endsWith(MARKER_SUFFIX);
+  return {
+    listing: { ...listing, files: listing.files.filter((file) => !isMarker(file)) },
+    markers: listing.files.filter(isMarker),
+  };
+}
+
 export const copyFileBetween = Effect.fn("FolderSync.copyFile")(function* (
   from: SyncSide,
   to: SyncSide,
   file: RunnerFileEntry,
   over: string | null,
   target: string = file.path,
+  moved?: (bytes: number) => void,
 ) {
   const uploadId = randomUUID();
   for (let offset = 0; ; ) {
@@ -115,6 +136,7 @@ export const copyFileBetween = Effect.fn("FolderSync.copyFile")(function* (
     const applied = yield* to.write(target, uploadId, offset, piece.data, finish);
     if (finish) return applied;
     offset += piece.data.length;
+    moved?.(offset);
     if (offset > RUNNER_LIMITS.fileBytes) return false;
   }
 });
@@ -124,6 +146,7 @@ export class FolderSync {
   readonly #recordsDirectory: string;
   readonly #locks = new Map<string, Semaphore.Semaphore>();
   readonly #repositoryTurns = new Map<string, RepositoryTurn>();
+  readonly #notCopied = new Map<string, readonly RunnerFileEntry[]>();
   readonly #lockedRepositories = new Map<string, readonly string[]>();
 
   constructor(options: FolderSyncOptions) {
@@ -146,9 +169,7 @@ export class FolderSync {
     const saved = loaded.value;
     const turn = this.#repositoryTurn(folder);
     const arrivedBefore = turn.arrived;
-    const [home, remote] = yield* Effect.all([this.#home.list(folder), runner.side.list(folder)], {
-      concurrency: "unbounded",
-    });
+    const { home, remote, markers } = yield* this.#lists(request);
     const oneSideEmpty = home.files.length === 0 || remote.files.length === 0;
     const base: ReadonlyMap<string, string> = oneSideEmpty ? new Map() : (saved?.files ?? new Map());
     const unfinished = new Map(oneSideEmpty ? [] : saved?.unfinished);
@@ -217,9 +238,7 @@ export class FolderSync {
       if (plan.repositories.length === 0) return;
       const planAgain = Effect.gen({ self: this }, function* () {
         if (!request.repositories()) return [];
-        const [home, remote] = yield* Effect.all([this.#home.list(folder), runner.side.list(folder)], {
-          concurrency: "unbounded",
-        });
+        const { home, remote } = yield* this.#lists(request);
         return planSync({ home, runner: remote, base: next, unfinished, repositories, modes }).repositories;
       });
       const copied = yield* this.#inTurn(
@@ -235,6 +254,8 @@ export class FolderSync {
       );
       if (!copied) counts.unfinished += plan.repositories.length;
     }).pipe(Effect.onExit(() => save));
+    this.#notCopied.set(record, plan.notCopied);
+    yield* this.#mark(runner.side, plan.notCopied, markers);
     if (total > 0)
       logger.info("Synchronized a folder with a runner.", {
         sent: counts.sent,
@@ -246,7 +267,61 @@ export class FolderSync {
     return {
       unfinished: counts.unfinished,
       incomplete: repositories ? plan.incomplete.length + this.#stillLocked(record, plan.locked) : null,
+      tooLarge: plan.tooLarge,
     } satisfies SyncResult;
+  });
+
+  readonly #lists = Effect.fn("FolderSync.lists")(function* (
+    this: FolderSync,
+    { runner, folder }: Pick<FolderSyncRequest, "runner" | "folder">,
+  ) {
+    const [home, remote] = yield* Effect.all([this.#home.list(folder), runner.side.list(folder)], {
+      concurrency: "unbounded",
+    });
+    const { listing, markers } = withoutMarkers(remote);
+    return { home: withoutMarkers(home).listing, remote: listing, markers };
+  });
+
+  readonly #mark = Effect.fn("FolderSync.mark")(function* (
+    this: FolderSync,
+    side: SyncSide,
+    notCopied: readonly RunnerFileEntry[],
+    markers: readonly RunnerFileEntry[],
+  ) {
+    const there = new Map(markers.map(({ path, hash }) => [path, hash]));
+    const wanted = new Map(notCopied.map((file) => [`${file.path}${MARKER_SUFFIX}`, Buffer.from(markerText(file))]));
+    const hashOf = (text: Buffer) => createHash("sha256").update(text).digest("hex");
+    const changes = [
+      ...[...there].flatMap(([path, hash]) => (wanted.has(path) ? [] : [side.remove(path, hash)])),
+      ...[...wanted].flatMap(([path, text]) => {
+        const [hash, expected] = [hashOf(text), there.get(path) ?? null];
+        return hash === expected ? [] : [side.write(path, randomUUID(), 0, text, { hash, executable: null, expected })];
+      }),
+    ];
+    yield* Effect.forEach(
+      changes,
+      (change) =>
+        change.pipe(Effect.catch((failure) => (concernsOneFile(failure.cause) ? Effect.void : Effect.fail(failure)))),
+      { concurrency: COPIES_AT_ONCE, discard: true },
+    );
+  });
+
+  notCopied(runnerId: string, folder: string): readonly RunnerFileEntry[] {
+    return this.#notCopied.get(this.#recordPath(runnerId, folder)) ?? [];
+  }
+
+  readonly findNotCopied = Effect.fn("FolderSync.findNotCopied")(function* (
+    this: FolderSync,
+    runnerId: string,
+    folder: string,
+  ) {
+    const record = this.#recordPath(runnerId, folder);
+    const saved = (yield* readVersionedJsonFile(record, RECORD_FORMAT)).value;
+    const { listing } = withoutMarkers(yield* this.#home.list(folder));
+    this.#notCopied.set(
+      record,
+      filesNotCopied(listing.files, (path) => saved?.files.has(path) === true),
+    );
   });
 
   #repositoryTurn(folder: string): RepositoryTurn {
