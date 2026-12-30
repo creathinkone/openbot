@@ -1958,6 +1958,12 @@ configuration through `config/batchWrite`. The new entry contains only a placeho
 (`openbot-mcp`) and `enabled = false`. The write uses the user layer's version, and an existing entry is left unchanged.
 OpenBot does not save the driver socket, environment, or credentials in that entry.
 
+All Codex chats of an account share this file, and Codex merges it again with the settings of each
+open chat before a model request. An entry with both a `command` and a `url` stops the chat with
+"failed to load workspace requirements: invalid data". So the entry of an MCP server has the same
+form for each agent: a local server is always a `command`, and Codex starts it without OpenBot's
+paging relay. A chat does not carry OpenBot's turned-off entries of servers that it does not use.
+
 The thread configuration enables the running driver and supplies its current command, arguments,
 and environment. It also carries the saved per-tool settings, including `set_value.approval_mode`.
 Saved tool settings are also in the session fingerprint. When an approval changes, the next turn

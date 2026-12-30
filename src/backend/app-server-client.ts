@@ -35,9 +35,7 @@ import { sessionScriptOutputs } from "./codex-script-outputs";
 import { sessionWaitTargets } from "./codex-session-waits";
 import { encodedAfterProvider, listedModelValue } from "./encoded-model-id";
 import { JsonLineDecoder, LineTooLongError } from "./jsonl";
-import { mcpStdioEnvironment } from "./mcp-probe";
 import { type CodexMcpRelaySpec, MCP_RECONNECT_HEADER } from "./mcp-provider-shapes";
-import { startStdioMcpRelay } from "./mcp-stdio-relay";
 import { startMcpToolFilterRelay } from "./mcp-tool-filter-relay";
 import { codexHomeDirectory, type SpawnTarget } from "./process-confinement";
 import { type ProcessLaunch, type StreamedProcess, stopUnspawned } from "./process-launch";
@@ -1438,8 +1436,6 @@ export class CodexAppServerClient extends EventEmitter<ClientEvents> {
     if (!rawRelays || !config || !servers) return { params, relays: null };
     const entries = Object.entries(rawRelays);
     if (entries.length === 0) return { params, relays: null };
-    const confined = params.sandbox !== "danger-full-access" || params.workspaceOnly === true;
-    const defaultCwd = getString(params, "cwd") ?? process.cwd();
     const closers: Effect.Effect<void>[] = [];
     const close = Effect.suspend(() =>
       Effect.forEach(closers.splice(0), (end) => end, { concurrency: "unbounded", discard: true }),
@@ -1457,34 +1453,7 @@ export class CodexAppServerClient extends EventEmitter<ClientEvents> {
             existingHeaders && isString(existingHeaders[MCP_RECONNECT_HEADER])
               ? { [MCP_RECONNECT_HEADER]: existingHeaders[MCP_RECONNECT_HEADER] }
               : {};
-          const {
-            command: _command,
-            args: _args,
-            env: _env,
-            cwd: _cwd,
-            url: _url,
-            http_headers: _headers,
-            ...preserved
-          } = existing;
-          if (spec.kind === "stdio") {
-            if (confined || name === COMPUTER_USE_MCP_SERVER_NAME) return;
-            const relay = yield* Effect.uninterruptible(
-              startStdioMcpRelay({
-                command: spec.command,
-                args: spec.args,
-                env: mcpStdioEnvironment(spec.env),
-                cwd: spec.cwd ?? defaultCwd,
-                launchProcess: this.#launchProcess,
-                advertisePageTool: true,
-              }).pipe(Effect.tap((started) => Effect.sync(() => closers.push(started.close().pipe(Effect.ignore))))),
-            );
-            updates.set(name, {
-              ...preserved,
-              url: relay.url,
-              http_headers: { ...reconnect, Authorization: `Bearer ${relay.token}` },
-            });
-            return;
-          }
+          const { url: _url, http_headers: _headers, ...preserved } = existing;
           const headers = Object.entries(spec.headers).map(([header, value]) => ({ name: header, value }));
           const relay = yield* Effect.uninterruptible(
             startMcpToolFilterRelay({ type: "http", name, url: spec.url, headers }, undefined, {
@@ -2992,27 +2961,11 @@ function applyLoadedMcpRelays(params: DynamicRecord, loaded: Readonly<Record<str
 }
 
 function parseCodexMcpRelaySpec(value: unknown): CodexMcpRelaySpec | null {
-  if (!isRecord(value)) return null;
-  if (value.kind === "stdio" && isString(value.command) && Array.isArray(value.args) && isRecord(value.env)) {
-    const args = value.args.filter(isString);
-    const env = Object.fromEntries(
-      Object.entries(value.env).filter((entry): entry is [string, string] => isString(entry[1])),
-    );
-    return {
-      kind: "stdio",
-      command: value.command,
-      args,
-      env,
-      ...(isString(value.cwd) ? { cwd: value.cwd } : {}),
-    };
-  }
-  if (value.kind === "http" && isString(value.url) && isRecord(value.headers)) {
-    const headers = Object.fromEntries(
-      Object.entries(value.headers).filter((entry): entry is [string, string] => isString(entry[1])),
-    );
-    return { kind: "http", url: value.url, headers };
-  }
-  return null;
+  if (!isRecord(value) || !isString(value.url) || !isRecord(value.headers)) return null;
+  const headers = Object.fromEntries(
+    Object.entries(value.headers).filter((entry): entry is [string, string] => isString(entry[1])),
+  );
+  return { url: value.url, headers };
 }
 
 function withoutTurnContextParams(params: unknown): DynamicRecord {
