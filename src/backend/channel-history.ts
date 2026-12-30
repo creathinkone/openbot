@@ -577,12 +577,24 @@ export class ChannelHistory {
           item.state === "failed" &&
           sourceTextValues(item.error ?? "", "error.provider.claudeSafetyBlockedThreadAdvice") !== null,
       );
-      const refusedHere = (message: ChannelMessage) =>
-        refused.some(
-          (item) =>
-            message.id === item.requestMessageId ||
-            (message.taskId === item.id && message.author.kind === "agent" && message.author.id === agent.id),
-        );
+      const attempts = refused.length
+        ? yield* channelSync(() => dependencies.store.agentAssignments(channel.id, agent.id))
+        : [];
+      const refusedRequests = new Set(
+        refused.flatMap((item) =>
+          attempts.some((attempt) => attempt.taskId === item.id && attempt.state === "completed")
+            ? [item.requestMessageId]
+            : [item.requestMessageId, ...item.sourceMessageIds],
+        ),
+      );
+      const refusedTasks = new Set(refused.map((item) => item.id));
+      const refusedTurns = new Set(
+        attempts.flatMap((attempt) =>
+          refusedTasks.has(attempt.taskId) && attempt.state === "failed" && attempt.turnId ? [attempt.turnId] : [],
+        ),
+      );
+      const refusedHere = ({ id, message }: ChannelMessage) =>
+        refusedRequests.has(id) || (message.turnId !== undefined && refusedTurns.has(message.turnId));
       recent = recent.filter((message) => !sibling(message) && !refusedHere(message));
       const brief = ({ id, ownerAgentId, state, instruction }: ChannelTask) => ({
         id,

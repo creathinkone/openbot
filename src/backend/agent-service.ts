@@ -2325,12 +2325,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
           stored,
         );
       },
-      compacted: (threadId) => {
-        this.#threads.forgetRoutineSource(threadId);
-        this.channels.contextCompacted(threadId);
-        this.messaging.contextCompacted(threadId);
-        this.#browser.contextCompacted?.(threadId);
-      },
+      compacted: (threadId) => this.#contextRemoved(threadId),
       compactBeforeCacheExpiry: (agentId, threadId) =>
         Effect.runFork(this.#compactBeforeCacheExpiry(agentId, threadId).pipe(Effect.forkIn(this.#scope))),
     });
@@ -3613,6 +3608,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         dropRefusedSession: (agentId, externalThreadId, failedTurnImages, refusedFiles) =>
           this.#threads.dropRefusedProviderSession(agentId, externalThreadId, failedTurnImages, refusedFiles),
         restoreHandoff: (externalThreadId, sent, note) => this.#threads.restoreHandoff(externalThreadId, sent, note),
+        contextRemoved: (externalThreadId) => this.#contextRemoved(externalThreadId),
         forgetKeptToolPromises: (agentId, externalThreadId) => {
           Effect.runFork(
             this.#threads
@@ -13825,6 +13821,13 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
 
   #senderRole(memberId: string | undefined): TeamRole | null {
     return memberId === undefined ? null : (this.#personRole?.(memberId) ?? null);
+  }
+
+  #contextRemoved(threadId: string): void {
+    this.#threads.forgetRoutineSource(threadId);
+    this.channels.contextCompacted(threadId);
+    this.messaging.contextCompacted(threadId);
+    this.#browser.contextCompacted?.(threadId);
   }
 
   #emitError(
