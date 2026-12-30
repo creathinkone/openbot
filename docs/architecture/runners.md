@@ -158,7 +158,7 @@ with the hashes of the last copy (`runner-sync/`):
 - The execute permission of a file is copied too. Windows has none, so a file from Windows keeps the permission that it
   has on the other side. A change keeps the other permissions of the file, and only its owner can read a new file.
 - Not copied: `Shared/Data` (SQLite), `Shared/Transfers` (an attachment goes when a prompt names it),
-  excluded folders, links, `node_modules`, virtual environments, caches and files over 100 MB.
+  excluded folders, links, `node_modules`, virtual environments, caches and files over 4 GB.
 - `openbot.delegate_task` starts its subagent at home, so an agent on a runner gets a refusal, except with
   `tools: false`.
 - Folders that the user added to an agent stay at home. An agent on a runner does not get them, and its instructions

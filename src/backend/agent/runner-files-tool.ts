@@ -76,7 +76,7 @@ export function bigFilesTurnNote(files: readonly { path: string; size: number }[
   const more = files.length - shown.length;
   return [
     BIG_FILES_START,
-    "These files of yours exist, but are not on this computer yet. This list replaces any earlier one. Never say that one of them does not exist. To use one, call openbot.read_agent with its path and no agentId, then open it at its usual place.",
+    "These files of yours exist, but are not on this computer yet. This list replaces any earlier one. Never say that one of them does not exist. When you list files, write the name and size from this list and leave out the .not-copied files. To use one, call openbot.read_agent with its path and no agentId, then open it at its usual place.",
     ...shown,
     ...(more > 0 ? [`- and ${more} more: look for names that end with .not-copied`] : []),
     "</openbot_big_files>",
