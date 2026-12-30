@@ -143,6 +143,9 @@ with the hashes of the last copy (`runner-sync/`):
   problem in the chat when a file does not arrive in two copies. Only a refusal stops the copy. When the link is lost during
   a turn, the copy waits and continues with the same piece, so an agent does not start with old files and the result files
   are at home when the turn ends. A write or a delete that is repeated because its answer was lost changes nothing.
+- Two runners can copy the same folder at the same time. `SyncFolder` checks and replaces a file as one step, so the
+  second version becomes a conflict copy. `FolderSync` lets one runner at a time copy the repositories of a folder and
+  makes a new plan when another runner brought work home. A runner waits 10 seconds at most and then tries at the next copy.
 - A repository with a file that OpenBot does not copy (a link, or a pack over 100 MB) is not copied at all, because a
   part of it is a broken repository. It counts as a file that did not arrive.
 - The execute permission of a file is copied too. Windows has none, so a file from Windows keeps the permission that it
