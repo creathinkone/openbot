@@ -242,7 +242,6 @@ export const messages = {
   "composer.runner.off": "ランナーではありません",
   "composer.runner.noProvider": "AI プロバイダーなし",
   "composer.runner.removed": "削除されたコンピュータ",
-  "composer.runner.makeDefault": "{agent} のすべてのチャットで使う",
   "composer.runner.changeFailed": "コンピュータを変更できませんでした。",
   "composer.token.tab": "ブラウザーのタブ {name}",
   "composer.token.thread": "スレッド {name}",

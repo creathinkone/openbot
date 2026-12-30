@@ -246,7 +246,6 @@ export const messages = {
   "composer.runner.off": "Non è un runner",
   "composer.runner.noProvider": "Nessun provider IA",
   "composer.runner.removed": "Computer rimosso",
-  "composer.runner.makeDefault": "Usa per tutte le chat di {agent}",
   "composer.runner.changeFailed": "Impossibile cambiare computer.",
   "composer.token.tab": "Scheda del browser {name}",
   "composer.token.thread": "Thread {name}",

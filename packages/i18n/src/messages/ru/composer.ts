@@ -241,7 +241,6 @@ export const messages = {
   "composer.runner.off": "Не раннер",
   "composer.runner.noProvider": "Нет провайдера ИИ",
   "composer.runner.removed": "Удалённый компьютер",
-  "composer.runner.makeDefault": "Для всех чатов {agent}",
   "composer.runner.changeFailed": "Не удалось сменить компьютер.",
   "composer.token.tab": "Вкладка браузера {name}",
   "composer.token.thread": "Ветка {name}",

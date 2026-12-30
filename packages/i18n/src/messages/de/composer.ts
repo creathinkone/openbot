@@ -253,7 +253,6 @@ export const messages = {
   "composer.runner.off": "Kein Runner",
   "composer.runner.noProvider": "Kein KI-Anbieter",
   "composer.runner.removed": "Entfernter Computer",
-  "composer.runner.makeDefault": "Für alle Chats von {agent}",
   "composer.runner.changeFailed": "Der Computer konnte nicht geändert werden.",
   "composer.token.tab": "Browser-Tab {name}",
   "composer.token.thread": "Thread {name}",

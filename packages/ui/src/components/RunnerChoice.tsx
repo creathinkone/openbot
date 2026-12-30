@@ -1,17 +1,15 @@
 import { type ChatRunner, HOME_COMPUTER, type RunnerLook, type RunnerSummary } from "@openbot/contracts/ipc";
-import { Button, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Text } from "@openbot/ui";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Text } from "@openbot/ui";
 import { createMemo, Show } from "solid-js";
 import { useText } from "../text";
 import { RunnerIcon, shownRunnerIcon } from "./RunnerIcon";
 
 export interface RunnerChoiceView {
-  agentName: string;
   state: ChatRunner;
   runners: readonly RunnerSummary[];
   looks: readonly RunnerLook[];
   onOpen: () => void;
   onChoose: (runnerId: string) => void;
-  onMakeDefault: () => void;
 }
 
 interface RunnerOption {
@@ -112,17 +110,6 @@ export function RunnerChoice(props: { view: RunnerChoiceView }) {
             {text()}
           </span>
         )}
-      </Show>
-      <Show when={state().runnerId !== state().agentRunnerId}>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          class="provider-model-runner-default"
-          onClick={() => props.view.onMakeDefault()}
-        >
-          {t("composer.runner.makeDefault", { agent: props.view.agentName })}
-        </Button>
       </Show>
     </div>
   );

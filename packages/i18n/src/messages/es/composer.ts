@@ -243,7 +243,6 @@ export const messages = {
   "composer.runner.off": "No es un runner",
   "composer.runner.noProvider": "Sin proveedor de IA",
   "composer.runner.removed": "Ordenador eliminado",
-  "composer.runner.makeDefault": "Usar en todos los chats de {agent}",
   "composer.runner.changeFailed": "No se pudo cambiar el ordenador.",
   "composer.token.tab": "Pestaña del navegador {name}",
   "composer.token.thread": "Hilo {name}",

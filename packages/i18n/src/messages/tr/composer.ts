@@ -243,7 +243,6 @@ export const messages = {
   "composer.runner.off": "Runner değil",
   "composer.runner.noProvider": "AI sağlayıcısı yok",
   "composer.runner.removed": "Kaldırılan bilgisayar",
-  "composer.runner.makeDefault": "Tüm {agent} sohbetlerinde kullan",
   "composer.runner.changeFailed": "Bilgisayar değiştirilemedi.",
   "composer.token.tab": "Tarayıcı sekmesi {name}",
   "composer.token.thread": "Mesaj dizisi {name}",

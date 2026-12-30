@@ -845,10 +845,6 @@
   flex-basis: 100%;
 }
 
-.provider-model-runner-default {
-  margin-inline-start: auto;
-}
-
 .provider-model-speed-content {
   width: 300px;
 }

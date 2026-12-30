@@ -233,7 +233,6 @@ export const messages = {
   "composer.runner.off": "러너가 아님",
   "composer.runner.noProvider": "AI 제공업체 없음",
   "composer.runner.removed": "제거된 컴퓨터",
-  "composer.runner.makeDefault": "{agent}의 모든 채팅에 사용",
   "composer.runner.changeFailed": "컴퓨터를 변경하지 못했습니다.",
   "composer.token.tab": "브라우저 탭 {name}",
   "composer.token.thread": "스레드 {name}",

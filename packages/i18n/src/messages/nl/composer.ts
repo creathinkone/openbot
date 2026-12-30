@@ -245,7 +245,6 @@ export const messages = {
   "composer.runner.off": "Geen runner",
   "composer.runner.noProvider": "Geen AI-provider",
   "composer.runner.removed": "Verwijderde computer",
-  "composer.runner.makeDefault": "Voor alle chats van {agent}",
   "composer.runner.changeFailed": "Kan de computer niet wijzigen.",
   "composer.token.tab": "Browsertabblad {name}",
   "composer.token.thread": "Thread {name}",

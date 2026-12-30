@@ -29,7 +29,6 @@ interface RunnerChat {
   calls: ChatRunnerCalls;
   serverId: string;
   agentId: string;
-  agentName: string;
   taskId: string | null;
 }
 
@@ -108,11 +107,11 @@ export function createChatRunner(input: () => RunnerChat | undefined): () => Run
     };
   });
 
-  function choose(target: "chat" | "agent", runnerId: string | null): void {
+  function choose(runnerId: string | null): void {
     const asked = chat();
     if (!asked) return;
     const { calls, serverId, agentId, taskId } = asked;
-    calls.choose({ agentId, taskId, target, runnerId }, serverId).then(
+    calls.choose({ agentId, taskId, target: "chat", runnerId }, serverId).then(
       (next) => {
         if (sameChat(asked, chat())) setState(next);
       },
@@ -123,18 +122,15 @@ export function createChatRunner(input: () => RunnerChat | undefined): () => Run
   }
 
   return createMemo(() => {
-    const agentName = input()?.agentName;
     const current = state();
-    if (agentName === undefined || !current) return undefined;
+    if (!current) return undefined;
     if (current.runnerId === null && !runners().some((runner) => runner.added && runner.enabled)) return undefined;
     return {
-      agentName,
       state: current,
       runners: runners(),
       looks: looks(),
       onOpen: () => refresh(),
-      onChoose: (runnerId) => choose("chat", runnerId === (current.agentRunnerId ?? HOME_COMPUTER) ? null : runnerId),
-      onMakeDefault: () => choose("agent", current.runnerId),
+      onChoose: (runnerId) => choose(runnerId === (current.agentRunnerId ?? HOME_COMPUTER) ? null : runnerId),
     };
   });
 }

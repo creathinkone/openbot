@@ -236,7 +236,6 @@ export const messages = defineMessages("composer", {
   "composer.runner.off": "Not a runner",
   "composer.runner.noProvider": "No AI provider",
   "composer.runner.removed": "Removed computer",
-  "composer.runner.makeDefault": "Use for all chats of {agent}",
   "composer.runner.changeFailed": "Could not change the computer.",
   "composer.token.tab": "Browser tab {name}",
   "composer.token.thread": "Thread {name}",

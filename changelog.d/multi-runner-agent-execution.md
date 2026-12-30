@@ -2,8 +2,7 @@
 
 - Experimental: agents can now run on another of your computers. Turn on "Use as a runner" in Server
   Settings > Sharing of a VPS, a PC or a laptop that you own, then select the computer under Effort in the model picker of a chat. Claude
-  or ChatGPT then works on that computer, with its own shell and AI sign-in. "Use for all chats"
-  makes it the default for the agent. Both computers need this version of OpenBot.
+  or ChatGPT then works on that computer, with its own shell and AI sign-in. Both computers need this version of OpenBot.
 - Work on another computer continues when your computer sleeps, loses its connection or closes OpenBot.
   When OpenBot is back, the chat shows what the agent did and follows it to the end. When the agent needs
   a memory or another OpenBot tool, it waits for your computer.

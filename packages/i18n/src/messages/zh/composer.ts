@@ -223,7 +223,6 @@ export const messages = {
   "composer.runner.off": "不是运行器",
   "composer.runner.noProvider": "没有 AI 提供商",
   "composer.runner.removed": "已移除的电脑",
-  "composer.runner.makeDefault": "用于 {agent} 的所有聊天",
   "composer.runner.changeFailed": "无法更换电脑。",
   "composer.token.tab": "浏览器标签页 {name}",
   "composer.token.thread": "话题 {name}",

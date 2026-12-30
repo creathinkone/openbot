@@ -193,7 +193,6 @@ export function ConversationHeader() {
       calls: runners,
       serverId: server?.id ?? LOCAL_SERVER_ID,
       agentId: agent.id,
-      agentName: agent.name,
       taskId,
     };
   });

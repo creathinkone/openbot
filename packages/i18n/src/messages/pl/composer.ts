@@ -244,7 +244,6 @@ export const messages = {
   "composer.runner.off": "Nie jest runnerem",
   "composer.runner.noProvider": "Brak dostawcy AI",
   "composer.runner.removed": "Usunięty komputer",
-  "composer.runner.makeDefault": "Użyj we wszystkich czatach: {agent}",
   "composer.runner.changeFailed": "Nie udało się zmienić komputera.",
   "composer.token.tab": "Karta przeglądarki {name}",
   "composer.token.thread": "Wątek {name}",

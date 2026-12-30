@@ -231,7 +231,6 @@ export const messages = {
   "composer.runner.off": "לא מוגדר כ-runner",
   "composer.runner.noProvider": "אין ספק AI",
   "composer.runner.removed": "מחשב שהוסר",
-  "composer.runner.makeDefault": "שימוש בכל הצ׳אטים של {agent}",
   "composer.runner.changeFailed": "לא ניתן להחליף את המחשב.",
   "composer.token.tab": "לשונית דפדפן {name}",
   "composer.token.thread": "שרשור {name}",

@@ -226,7 +226,6 @@ export const messages = {
   "composer.runner.off": "ไม่ใช่รันเนอร์",
   "composer.runner.noProvider": "ไม่มีผู้ให้บริการ AI",
   "composer.runner.removed": "คอมพิวเตอร์ที่ถูกลบ",
-  "composer.runner.makeDefault": "ใช้กับทุกแชตของ {agent}",
   "composer.runner.changeFailed": "เปลี่ยนคอมพิวเตอร์ไม่ได้",
   "composer.token.tab": "แท็บเบราว์เซอร์ {name}",
   "composer.token.thread": "เธรด {name}",

@@ -39,7 +39,6 @@ export function SideThreadModelPicker(props: {
       calls: runners,
       serverId: view.server?.id ?? LOCAL_SERVER_ID,
       agentId: props.agent.id,
-      agentName: props.agent.name,
       taskId,
     };
   });

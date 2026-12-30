@@ -224,7 +224,6 @@ export const messages = {
   "composer.runner.off": "不是執行器",
   "composer.runner.noProvider": "沒有 AI 供應商",
   "composer.runner.removed": "已移除的電腦",
-  "composer.runner.makeDefault": "用於 {agent} 的所有聊天",
   "composer.runner.changeFailed": "無法更換電腦。",
   "composer.token.tab": "瀏覽器分頁 {name}",
   "composer.token.thread": "討論串 {name}",

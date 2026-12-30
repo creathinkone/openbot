@@ -250,7 +250,6 @@ export const messages = {
   "composer.runner.off": "Pas un runner",
   "composer.runner.noProvider": "Aucun fournisseur d’IA",
   "composer.runner.removed": "Ordinateur supprimé",
-  "composer.runner.makeDefault": "Utiliser pour tous les chats de {agent}",
   "composer.runner.changeFailed": "Impossible de changer d’ordinateur.",
   "composer.token.tab": "Onglet du navigateur {name}",
   "composer.token.thread": "Fil {name}",

@@ -243,7 +243,6 @@ export const messages = {
   "composer.runner.off": "Bukan runner",
   "composer.runner.noProvider": "Tidak ada penyedia AI",
   "composer.runner.removed": "Komputer dihapus",
-  "composer.runner.makeDefault": "Pakai untuk semua chat {agent}",
   "composer.runner.changeFailed": "Tidak dapat mengganti komputer.",
   "composer.token.tab": "Tab browser {name}",
   "composer.token.thread": "Utas {name}",

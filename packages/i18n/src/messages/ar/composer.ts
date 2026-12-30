@@ -231,7 +231,6 @@ export const messages = {
   "composer.runner.off": "ليس مشغّلًا",
   "composer.runner.noProvider": "لا يوجد مزوّد ذكاء اصطناعي",
   "composer.runner.removed": "كمبيوتر تمت إزالته",
-  "composer.runner.makeDefault": "استخدامه لكل دردشات {agent}",
   "composer.runner.changeFailed": "تعذّر تغيير الكمبيوتر.",
   "composer.token.tab": "علامة تبويب المتصفح {name}",
   "composer.token.thread": "السلسلة {name}",
