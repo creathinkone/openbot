@@ -17,7 +17,7 @@ import {
 import { dirname, join } from "node:path";
 import { isRunnerPath, RUNNER_LIMITS, type RunnerFileEntry } from "@openbot/contracts/team-protocol/runner-v1";
 import { sourceText } from "@openbot/i18n/source";
-import { Effect } from "effect";
+import { Effect, Semaphore } from "effect";
 import { yieldToEventLoop } from "../effect-boundary";
 import { sha256File } from "../file-hash";
 import { type RunnerFailure, runnerIO, runnerRefused, toRunnerFailure } from "./runner-failure";
@@ -101,6 +101,7 @@ export class SyncFolder implements SyncSide {
   readonly #recovery: string;
   readonly #leftOut: () => (path: string) => boolean;
   readonly #hashes = new Map<string, KnownHash>();
+  readonly #changes = new Map<string, Semaphore.Semaphore>();
 
   constructor(options: SyncFolderOptions) {
     this.#root = options.root;
@@ -197,12 +198,8 @@ export class SyncFolder implements SyncSide {
     return yield* Effect.gen({ self: this }, function* () {
       const received = yield* this.#hashOf(temporary);
       if (received !== finish.hash) return false;
-      const current = yield* this.#currentHash(target);
-      if (current !== finish.expected) return current === finish.hash;
-      const mode = yield* this.#modeOf(target);
-      const executable = finish.executable ?? (mode & 0o100) !== 0;
-      yield* runnerIO(() => chmod(temporary, executable ? mode | ((mode & 0o444) >> 2) : mode & ~0o111));
-      yield* runnerIO(() => rename(temporary, target));
+      const replaced = yield* this.#alone(path, this.#replace(target, temporary, finish));
+      if (replaced !== null) return replaced;
       if (GIT_HEAD.test(path))
         for (const name of GIT_FOLDERS)
           yield* runnerIO(() => mkdir(join(dirname(target), name), { recursive: true, mode: 0o700 }));
@@ -210,7 +207,31 @@ export class SyncFolder implements SyncSide {
     }).pipe(Effect.ensuring(runnerIO(() => rm(temporary, { force: true })).pipe(Effect.ignore)));
   }).bind(this);
 
-  readonly remove = Effect.fn("SyncFolder.remove")(function* (this: SyncFolder, path: string, expected: string) {
+  #alone<Answer>(path: string, change: Effect.Effect<Answer, RunnerFailure>): Effect.Effect<Answer, RunnerFailure> {
+    const lock = this.#changes.get(path) ?? Semaphore.makeUnsafe(1);
+    this.#changes.set(path, lock);
+    return lock.withPermit(change);
+  }
+
+  readonly #replace = Effect.fn("SyncFolder.replace")(function* (
+    this: SyncFolder,
+    target: string,
+    temporary: string,
+    finish: FileFinish,
+  ) {
+    const current = yield* this.#currentHash(target);
+    if (current !== finish.expected) return current === finish.hash;
+    const mode = yield* this.#modeOf(target);
+    const executable = finish.executable ?? (mode & 0o100) !== 0;
+    yield* runnerIO(() => chmod(temporary, executable ? mode | ((mode & 0o444) >> 2) : mode & ~0o111));
+    yield* runnerIO(() => rename(temporary, target));
+    return null;
+  });
+
+  readonly remove = (path: string, expected: string): Effect.Effect<boolean, RunnerFailure> =>
+    this.#alone(path, this.#remove(path, expected));
+
+  readonly #remove = Effect.fn("SyncFolder.remove")(function* (this: SyncFolder, path: string, expected: string) {
     const target = yield* this.#safePath(path);
     const current = yield* this.#currentHash(target);
     if (current !== expected) return current === null;
@@ -218,7 +239,7 @@ export class SyncFolder implements SyncSide {
     yield* runnerIO(() => unlink(target));
     yield* this.#removeEmptyParents(path);
     return true;
-  }).bind(this);
+  });
 
   #removeEmptyParents(path: string): Effect.Effect<void> {
     return runnerIO(async () => {

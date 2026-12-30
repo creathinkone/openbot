@@ -5,7 +5,7 @@ import { dirname, join } from "node:path";
 import { type DynamicRecord, isDynamicRecord, isString } from "@openbot/contracts/runtime-values";
 import { RUNNER_LIMITS, type RunnerFileEntry } from "@openbot/contracts/team-protocol/runner-v1";
 import { createOpenBotLogger, toLogValue } from "@openbot/logging";
-import { Effect, Semaphore } from "effect";
+import { Effect, Option, Semaphore } from "effect";
 import { writeJsonFileAtomically } from "../atomic-json-file";
 import { readVersionedJsonFile, type VersionedJsonFormat } from "../versioned-json-store";
 import {
@@ -25,6 +25,7 @@ import {
   planSync,
   type RepositoryDirection,
   repositoryStages,
+  type SyncPlan,
   type SyncStep,
 } from "./sync-plan";
 
@@ -32,6 +33,7 @@ const logger = createOpenBotLogger("runner-sync");
 
 const COPIES_AT_ONCE = 16;
 const RECOVERY_DAYS = 30;
+const REPOSITORY_WAIT_MS = 10_000;
 
 interface SyncRecord {
   readonly files: Map<string, string>;
@@ -70,6 +72,11 @@ export interface SyncResult {
 export interface SyncProgress {
   readonly done: number;
   readonly total: number;
+}
+
+interface RepositoryTurn {
+  readonly lock: Semaphore.Semaphore;
+  arrived: number;
 }
 
 interface FolderSyncOptions {
@@ -116,6 +123,7 @@ export class FolderSync {
   readonly #home: SyncFolder;
   readonly #recordsDirectory: string;
   readonly #locks = new Map<string, Semaphore.Semaphore>();
+  readonly #repositoryTurns = new Map<string, RepositoryTurn>();
   readonly #lockedRepositories = new Map<string, readonly string[]>();
 
   constructor(options: FolderSyncOptions) {
@@ -136,6 +144,8 @@ export class FolderSync {
     const record = this.#recordPath(runner.id, folder);
     const loaded = yield* readVersionedJsonFile(record, RECORD_FORMAT);
     const saved = loaded.value;
+    const turn = this.#repositoryTurn(folder);
+    const arrivedBefore = turn.arrived;
     const [home, remote] = yield* Effect.all([this.#home.list(folder), runner.side.list(folder)], {
       concurrency: "unbounded",
     });
@@ -181,12 +191,11 @@ export class FolderSync {
         ? this.#save(loaded.writePath, next, unfinished)
         : Effect.void,
     );
-    yield* Effect.gen({ self: this }, function* () {
-      const removes = plan.steps.filter((step) => step.kind === "remove");
-      const copies = plan.steps.filter((step) => step.kind !== "remove");
-      for (const steps of [removes, copies])
-        yield* Effect.forEach(steps, (step) => run(step), { concurrency: COPIES_AT_ONCE, discard: true });
-      for (const repository of plan.repositories) {
+    const copyRepositories = Effect.fn("FolderSync.copyRepositories")(function* (
+      this: FolderSync,
+      repositories: SyncPlan["repositories"],
+    ) {
+      for (const repository of repositories) {
         unfinished.set(repository.path, repository.direction);
         yield* this.#save(loaded.writePath, next, unfinished);
         const before = counts.unfinished;
@@ -199,6 +208,32 @@ export class FolderSync {
           );
         if (counts.unfinished === before) unfinished.delete(repository.path);
       }
+    }).bind(this);
+    yield* Effect.gen({ self: this }, function* () {
+      const removes = plan.steps.filter((step) => step.kind === "remove");
+      const copies = plan.steps.filter((step) => step.kind !== "remove");
+      for (const steps of [removes, copies])
+        yield* Effect.forEach(steps, (step) => run(step), { concurrency: COPIES_AT_ONCE, discard: true });
+      if (plan.repositories.length === 0) return;
+      const planAgain = Effect.gen({ self: this }, function* () {
+        if (!request.repositories()) return [];
+        const [home, remote] = yield* Effect.all([this.#home.list(folder), runner.side.list(folder)], {
+          concurrency: "unbounded",
+        });
+        return planSync({ home, runner: remote, base: next, unfinished, repositories, modes }).repositories;
+      });
+      const copied = yield* this.#inTurn(
+        turn,
+        Effect.suspend(() => (turn.arrived === arrivedBefore ? Effect.succeed(plan.repositories) : planAgain)).pipe(
+          Effect.flatMap(copyRepositories),
+          Effect.ensuring(
+            Effect.sync(() => {
+              turn.arrived += 1;
+            }),
+          ),
+        ),
+      );
+      if (!copied) counts.unfinished += plan.repositories.length;
     }).pipe(Effect.onExit(() => save));
     if (total > 0)
       logger.info("Synchronized a folder with a runner.", {
@@ -213,6 +248,24 @@ export class FolderSync {
       incomplete: repositories ? plan.incomplete.length + this.#stillLocked(record, plan.locked) : null,
     } satisfies SyncResult;
   });
+
+  #repositoryTurn(folder: string): RepositoryTurn {
+    const turn = this.#repositoryTurns.get(folder) ?? { lock: Semaphore.makeUnsafe(1), arrived: 0 };
+    this.#repositoryTurns.set(folder, turn);
+    return turn;
+  }
+
+  #inTurn({ lock }: RepositoryTurn, copy: Effect.Effect<void, RunnerFailure>): Effect.Effect<boolean, RunnerFailure> {
+    return Effect.uninterruptibleMask((restore) =>
+      restore(lock.take(1).pipe(Effect.timeoutOption(REPOSITORY_WAIT_MS))).pipe(
+        Effect.flatMap((taken) =>
+          Option.isNone(taken)
+            ? Effect.succeed(false)
+            : restore(copy).pipe(Effect.as(true), Effect.ensuring(lock.release(1))),
+        ),
+      ),
+    );
+  }
 
   #stillLocked(key: string, locked: readonly string[]): number {
     const before = this.#lockedRepositories.get(key) ?? [];

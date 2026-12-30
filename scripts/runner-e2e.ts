@@ -1094,7 +1094,81 @@ async function looks(): Promise<void> {
   check("only a known icon or a small picture is accepted", refused.length === 5, refused);
 }
 
+async function twoRunners(): Promise<void> {
+  const root = mkdtempSync(join(tmpdir(), "openbot-two-runners-"));
+  const place = (name: string) => {
+    const files = join(root, name, "files");
+    mkdirSync(join(files, "Shared"), { recursive: true });
+    return { name, files, folder: new SyncFolder({ root: files, recovery: join(root, name, "recovery") }) };
+  };
+  const [home, first, second] = [place("home"), place("first"), place("second")];
+  const engine = new FolderSync({ home: home.folder, recordsDirectory: join(root, "records") });
+  const sync = ({ name, folder }: typeof first) =>
+    run(engine.sync({ runner: { id: name, name, side: folder }, folder: "Shared", repositories: () => true }));
+  const together = async (times: number) => {
+    for (let time = 0; time < times; time += 1) await Promise.all([sync(first), sync(second)]);
+  };
+  const kept = () => {
+    const found = spawnSync("grep", ["-rhoE", "^(first|second)-[0-9]+-[0-9]+", root], { encoding: "utf8" });
+    return new Set(found.stdout.split("\n").filter(Boolean));
+  };
+  const lost: string[] = [];
+  for (let round = 0; round < 12; round += 1) {
+    const written: string[] = [];
+    for (let file = 0; file < 8; file += 1)
+      for (const runner of [first, second]) {
+        const version = `${runner.name}-${round}-${file}`;
+        writeFileSync(join(runner.files, "Shared", `${file}.txt`), `${version}\n${"x".repeat(file * 200_000)}`);
+        written.push(version);
+      }
+    await together(3);
+    const versions = kept();
+    lost.push(...written.filter((version) => !versions.has(version)));
+  }
+  check("two runners that change the same files at the same time lose no version", lost.length === 0, lost);
+
+  const git = (runner: typeof first, ...args: string[]) => {
+    const identity = ["-c", "user.name=Ada", "-c", "user.email=ada@example.com"];
+    const done = spawnSync("git", ["-C", join(runner.files, "Shared", "repo"), ...identity, ...args], {
+      encoding: "utf8",
+    });
+    return { ok: done.status === 0, text: done.stdout.trim() };
+  };
+  mkdirSync(join(home.files, "Shared", "repo"));
+  git(home, "init", "-q");
+  writeFileSync(join(home.files, "Shared", "repo", "start.txt"), "start");
+  git(home, "add", ".");
+  git(home, "commit", "-qm", "start");
+  await together(2);
+  const broken: string[] = [];
+  for (let round = 0; round < 6; round += 1) {
+    const commits: string[] = [];
+    for (const runner of [first, second]) {
+      writeFileSync(join(runner.files, "Shared", "repo", `${runner.name}-${round}.txt`), String(round));
+      git(runner, "add", ".");
+      git(runner, "commit", "-qm", `${runner.name} ${round}`);
+      commits.push(git(runner, "rev-parse", "HEAD").text);
+    }
+    await together(3);
+    if (git(home, "diff", "--cached", "--name-only").text !== "") broken.push(`${round}: the index is not of HEAD`);
+    for (const each of [home, first, second])
+      if (
+        !git(each, "fsck", "--full").ok ||
+        git(each, "rev-parse", "HEAD").text !== git(home, "rev-parse", "HEAD").text
+      )
+        broken.push(`${round}: ${each.name}`);
+    for (const commit of commits) {
+      const object = `*/objects/${commit.slice(0, 2)}/${commit.slice(2)}`;
+      if (spawnSync("find", [root, "-path", object], { encoding: "utf8" }).stdout === "")
+        broken.push(`${round}: ${commit}`);
+    }
+  }
+  check("two runners that commit to one repository at the same time never mix it", broken.length === 0, broken);
+  rmSync(root, { recursive: true, force: true });
+}
+
 await files().catch((error: unknown) => check("files finishes", false, String(error)));
+await twoRunners().catch((error: unknown) => check("two runners finishes", false, String(error)));
 await looks().catch((error: unknown) => check("looks finishes", false, String(error)));
 await world.close();
 rmSync(claudeDirectory, { recursive: true });
