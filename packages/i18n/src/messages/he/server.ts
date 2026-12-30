@@ -1060,7 +1060,6 @@ export const messages = {
   "server.settings.sharingExperimental":
     "הרצת סוכנים על מחשב אחר היא תכונה ניסיונית. היא עשויה להשתנות, וחלקים ממנה עלולים להיכשל.",
   "server.settings.sharingAddComputer": "הוספת מחשב",
-  "server.settings.sharingEmpty": "אין עדיין מחשבים אחרים.",
   "server.settings.sharingHosts": "מהגדרות ה-SSH שלך",
   "server.settings.sharingComputers": "המחשבים שלך",
   "server.settings.sharingAdd": "חיבור דרך SSH",

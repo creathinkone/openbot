@@ -1000,7 +1000,6 @@ export const messages = {
   "server.settings.sharingExperimental":
     "L’exécution d’agents sur un autre ordinateur est une fonction expérimentale. Elle peut changer et certaines parties peuvent échouer.",
   "server.settings.sharingAddComputer": "Ajouter un ordinateur",
-  "server.settings.sharingEmpty": "Aucun autre ordinateur pour l’instant.",
   "server.settings.sharingHosts": "Depuis vos réglages SSH",
   "server.settings.sharingComputers": "Vos ordinateurs",
   "server.settings.sharingAdd": "Connexion via SSH",

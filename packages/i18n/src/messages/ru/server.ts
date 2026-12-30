@@ -1042,7 +1042,6 @@ export const messages = {
   "server.settings.sharingExperimental":
     "Запуск агентов на другом компьютере — экспериментальная функция. Она может измениться, а её части могут не работать.",
   "server.settings.sharingAddComputer": "Добавить компьютер",
-  "server.settings.sharingEmpty": "Других компьютеров пока нет.",
   "server.settings.sharingHosts": "Из ваших настроек SSH",
   "server.settings.sharingComputers": "Ваши компьютеры",
   "server.settings.sharingAdd": "Подключение по SSH",

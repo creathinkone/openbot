@@ -1035,7 +1035,6 @@ export const messages = {
   "server.settings.sharingExperimental":
     "Agents uitvoeren op een andere computer is een experimentele functie. De functie kan veranderen en delen ervan kunnen mislukken.",
   "server.settings.sharingAddComputer": "Computer toevoegen",
-  "server.settings.sharingEmpty": "Nog geen andere computers.",
   "server.settings.sharingHosts": "Uit je SSH-instellingen",
   "server.settings.sharingComputers": "Je computers",
   "server.settings.sharingAdd": "Verbinden via SSH",

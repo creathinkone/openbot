@@ -976,7 +976,6 @@ export const messages = {
   "server.settings.sharingDescription": "在你的其他電腦上執行智慧體。",
   "server.settings.sharingExperimental": "在另一台電腦上執行智慧體是實驗性功能。它可能會變化，部分功能可能會失敗。",
   "server.settings.sharingAddComputer": "新增電腦",
-  "server.settings.sharingEmpty": "還沒有其他電腦。",
   "server.settings.sharingHosts": "來自你的 SSH 設定",
   "server.settings.sharingComputers": "你的電腦",
   "server.settings.sharingAdd": "透過 SSH 連線",

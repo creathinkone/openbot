@@ -993,7 +993,6 @@ export const messages = {
   "server.settings.sharingExperimental":
     "Aracıları başka bir bilgisayarda çalıştırmak deneysel bir özelliktir. Değişebilir ve bazı bölümleri çalışmayabilir.",
   "server.settings.sharingAddComputer": "Bilgisayar ekle",
-  "server.settings.sharingEmpty": "Henüz başka bilgisayar yok.",
   "server.settings.sharingHosts": "SSH ayarlarınızdan",
   "server.settings.sharingComputers": "Bilgisayarlarınız",
   "server.settings.sharingAdd": "SSH ile bağlan",

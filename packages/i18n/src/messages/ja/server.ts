@@ -975,7 +975,6 @@ export const messages = {
   "server.settings.sharingExperimental":
     "別のコンピュータでのエージェントの実行は試験的な機能です。変更されることや、一部が動作しないことがあります。",
   "server.settings.sharingAddComputer": "コンピュータを追加",
-  "server.settings.sharingEmpty": "ほかのコンピュータはまだありません。",
   "server.settings.sharingHosts": "SSH 設定から",
   "server.settings.sharingComputers": "あなたのコンピュータ",
   "server.settings.sharingAdd": "SSH で接続",

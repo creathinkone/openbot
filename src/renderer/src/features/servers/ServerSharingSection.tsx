@@ -527,16 +527,7 @@ export function createServerSharingSection(
               </ItemActions>
             </Item>
           </Show>
-          <For
-            each={computerIds()}
-            fallback={
-              <Item>
-                <ItemContent>
-                  <ItemDescription>{t("server.settings.sharingEmpty")}</ItemDescription>
-                </ItemContent>
-              </Item>
-            }
-          >
+          <For each={computerIds()}>
             {(serverId) => (
               <Item
                 class="server-links-row"

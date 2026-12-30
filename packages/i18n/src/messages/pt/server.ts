@@ -999,7 +999,6 @@ export const messages = {
   "server.settings.sharingExperimental":
     "Executar agentes em outro computador é um recurso experimental. Ele pode mudar, e partes dele podem falhar.",
   "server.settings.sharingAddComputer": "Adicionar computador",
-  "server.settings.sharingEmpty": "Nenhum outro computador ainda.",
   "server.settings.sharingHosts": "Das suas configurações SSH",
   "server.settings.sharingComputers": "Seus computadores",
   "server.settings.sharingAdd": "Conectar por SSH",

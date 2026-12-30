@@ -1130,7 +1130,6 @@ export const messages = {
   "server.settings.sharingExperimental":
     "Menjalankan agen di komputer lain adalah fitur eksperimental. Fitur ini dapat berubah dan sebagian dapat gagal.",
   "server.settings.sharingAddComputer": "Tambah komputer",
-  "server.settings.sharingEmpty": "Belum ada komputer lain.",
   "server.settings.sharingHosts": "Dari pengaturan SSH Anda",
   "server.settings.sharingComputers": "Komputer Anda",
   "server.settings.sharingAdd": "Hubungkan lewat SSH",

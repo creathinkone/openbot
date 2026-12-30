@@ -975,7 +975,6 @@ export const messages = {
   "server.settings.sharingDescription": "在你的其他电脑上运行智能体。",
   "server.settings.sharingExperimental": "在另一台电脑上运行智能体是实验性功能。它可能会变化，部分功能可能会失败。",
   "server.settings.sharingAddComputer": "添加电脑",
-  "server.settings.sharingEmpty": "还没有其他电脑。",
   "server.settings.sharingHosts": "来自你的 SSH 设置",
   "server.settings.sharingComputers": "你的电脑",
   "server.settings.sharingAdd": "通过 SSH 连接",

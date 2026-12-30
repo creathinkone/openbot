@@ -1152,7 +1152,6 @@ export const messages = {
   "server.settings.sharingDescription": "شغّل الوكلاء على أجهزتك الأخرى.",
   "server.settings.sharingExperimental": "تشغيل الوكلاء على كمبيوتر آخر ميزة تجريبية. قد تتغير، وقد تفشل بعض أجزائها.",
   "server.settings.sharingAddComputer": "إضافة كمبيوتر",
-  "server.settings.sharingEmpty": "لا توجد أجهزة أخرى بعد.",
   "server.settings.sharingHosts": "من إعدادات SSH لديك",
   "server.settings.sharingComputers": "أجهزتك",
   "server.settings.sharingAdd": "الاتصال عبر SSH",

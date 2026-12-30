@@ -1003,7 +1003,6 @@ export const messages = {
   "server.settings.sharingExperimental":
     "การรันเอเจนต์บนคอมพิวเตอร์เครื่องอื่นเป็นฟีเจอร์ทดลอง ฟีเจอร์นี้อาจเปลี่ยนแปลง และบางส่วนอาจล้มเหลว",
   "server.settings.sharingAddComputer": "เพิ่มคอมพิวเตอร์",
-  "server.settings.sharingEmpty": "ยังไม่มีคอมพิวเตอร์เครื่องอื่น",
   "server.settings.sharingHosts": "จากการตั้งค่า SSH ของคุณ",
   "server.settings.sharingComputers": "คอมพิวเตอร์ของคุณ",
   "server.settings.sharingAdd": "เชื่อมต่อผ่าน SSH",

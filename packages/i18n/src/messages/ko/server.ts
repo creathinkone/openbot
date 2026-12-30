@@ -994,7 +994,6 @@ export const messages = {
   "server.settings.sharingExperimental":
     "다른 컴퓨터에서 에이전트를 실행하는 것은 실험적 기능입니다. 변경될 수 있으며 일부가 작동하지 않을 수 있습니다.",
   "server.settings.sharingAddComputer": "컴퓨터 추가",
-  "server.settings.sharingEmpty": "아직 다른 컴퓨터가 없습니다.",
   "server.settings.sharingHosts": "내 SSH 설정에서",
   "server.settings.sharingComputers": "내 컴퓨터",
   "server.settings.sharingAdd": "SSH로 연결",

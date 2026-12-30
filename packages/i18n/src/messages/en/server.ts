@@ -1131,7 +1131,6 @@ export const messages = defineMessages("server", {
   "server.settings.sharingExperimental":
     "Running agents on another computer is an experimental feature. It can change, and parts of it can fail.",
   "server.settings.sharingAddComputer": "Add computer",
-  "server.settings.sharingEmpty": "No other computers yet.",
   "server.settings.sharingHosts": "From your SSH settings",
   "server.settings.sharingComputers": "Your computers",
   "server.settings.sharingAdd": "Connect over SSH",
