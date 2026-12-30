@@ -45,6 +45,7 @@ import {
 import { RunnerIcon, shownRunnerIcon } from "@openbot/ui/components/RunnerIcon";
 import { RunnerLookEditor } from "@openbot/ui/features/servers/RunnerLookEditor";
 import { RunnerMap, type RunnerMapComputer } from "@openbot/ui/features/servers/RunnerMap";
+import { SshAddressField } from "@openbot/ui/features/servers/SshAddressField";
 import { useText } from "@openbot/ui/text";
 import type { JSX } from "@solidjs/web";
 import { createEffect, createStore, For, onCleanup, Show, untrack } from "solid-js";
@@ -458,14 +459,10 @@ export function createServerSharingSection(
     });
   }
 
-  function suggestions(): RunnerSshHost[] {
-    const typed = state.host.trim().toLocaleLowerCase();
+  function addresses(): RunnerSshHost[] {
     const connected = new Set(state.routes.map(({ address }) => address));
     return state.hosts.filter(
-      ({ name, detail }) =>
-        !connected.has(name) &&
-        !(detail !== null && connected.has(detail)) &&
-        [name, detail ?? ""].some((text) => text.toLocaleLowerCase().includes(typed)),
+      ({ name, detail }) => !connected.has(name) && !(detail !== null && connected.has(detail)),
     );
   }
 
@@ -620,9 +617,9 @@ export function createServerSharingSection(
       event.preventDefault();
       edit(fields);
     };
-    const pick = ({ name }: RunnerSshHost) => {
-      edit({ host: name, port: "", user: "" });
-      void connect(name, false);
+    const pick = ({ name, detail }: RunnerSshHost) => {
+      const { port, user } = sshFields(detail ?? name);
+      edit({ host: name, port, user });
     };
     return (
       <Dialog.Root open={state.adding} onOpenChange={(open) => !open && closeDialog()}>
@@ -662,16 +659,15 @@ export function createServerSharingSection(
               <form class="custom-provider-body" onSubmit={submit}>
                 <div class="custom-provider-form">
                   <Field label={t("server.settings.sharingHost")}>
-                    <Input
-                      ref={(input: HTMLInputElement) => {
+                    <SshAddressField
+                      inputRef={(input) => {
                         hostInput = input;
                       }}
-                      placeholder="203.0.113.7"
                       value={state.host}
+                      hosts={addresses()}
                       disabled={working()}
-                      autocomplete="off"
-                      spellcheck={false}
                       onPaste={paste}
+                      onPick={pick}
                       onValueChange={(value) => edit({ host: value })}
                     />
                   </Field>
@@ -692,25 +688,6 @@ export function createServerSharingSection(
                                 onClick={() => void addFromAccount(computer)}
                               >
                                 <span class="server-sharing-host-name">{computer.name}</span>
-                              </Button>
-                            </li>
-                          )}
-                        </For>
-                      </ul>
-                    </section>
-                  </Show>
-                  <Show when={!working() && state.missing === null && suggestions().length > 0}>
-                    <section class="server-sharing-hosts" aria-label={t("server.settings.sharingHosts")}>
-                      <Text variant="caption" tone="muted">
-                        {t("server.settings.sharingHosts")}
-                      </Text>
-                      <ul class="server-sharing-host-list">
-                        <For each={suggestions()}>
-                          {(item) => (
-                            <li>
-                              <Button type="button" variant="ghost" size="sm" fullWidth onClick={() => pick(item)}>
-                                <span class="server-sharing-host-name">{item.name}</span>
-                                <span class="server-sharing-host-detail">{item.detail}</span>
                               </Button>
                             </li>
                           )}
