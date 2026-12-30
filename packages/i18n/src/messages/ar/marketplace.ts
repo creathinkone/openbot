@@ -864,6 +864,14 @@ export const messages = {
   "marketplace.plugin.ando.prompt.catchUp": "لخّص ما حدث في قناة المنتج اليوم.",
   "marketplace.plugin.ando.prompt.mentions": "ما السلاسل التي تذكرني وما زالت تحتاج إلى رد؟",
   "marketplace.plugin.ando.prompt.draftUpdate": "اكتب مسودة تحديث للحالة في سلسلة الإطلاق.",
+  "marketplace.plugin.anymail.tagline": "بريد بارد يخبرك بمن هو مستعد للحديث",
+  "marketplace.plugin.anymail.description":
+    "يتيح anymail للوكلاء معرفة مدى دفء كل شركة وسبب ذلك، وقراءة الردود ومشاهدات العروض، وفحص قوائم العملاء المحتملين قبل المراسلة، وتقييم المسودات، وإنشاء الحملات في مساحة العمل التي سُجّل الدخول إليها. يسجّل كل مستخدم الدخول عبر المتصفح ويختار القراءة فقط أو المسودات فقط أو الوصول الكامل.",
+  "marketplace.plugin.anymail.app":
+    "حرارة الشركات والردود وفحص القوائم والحملات، عبر خادم MCP الخاص بـ anymail مع تسجيل الدخول في المتصفح.",
+  "marketplace.plugin.anymail.prompt.hotToday": "ما الساخن اليوم؟ باختصار.",
+  "marketplace.plugin.anymail.prompt.waiting": "من ينتظر ردي؟",
+  "marketplace.plugin.anymail.prompt.checkList": "افحص هذه القائمة قبل أن أكتب إليهم: acme.com, borealis.io, newco.dev",
   "marketplace.plugin.apify.tagline": "استخراج بيانات الويب وأتمتته",
   "marketplace.plugin.apify.description":
     "يتيح Apify للوكلاء البحث في Apify Store، وتشغيل Actors التي تجمع بيانات الويب وتستخرجها، وقراءة النتائج. يسجّل كل مستخدم الدخول إلى حساب Apify الخاص به عبر المتصفح.",

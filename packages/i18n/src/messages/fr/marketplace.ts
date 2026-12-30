@@ -948,6 +948,15 @@ export const messages = {
   "marketplace.plugin.ando.prompt.catchUp": "Résumez ce qui s’est passé aujourd’hui dans le canal produit.",
   "marketplace.plugin.ando.prompt.mentions": "Quels fils me mentionnent et attendent encore une réponse ?",
   "marketplace.plugin.ando.prompt.draftUpdate": "Rédigez un point d’avancement pour le fil du lancement.",
+  "marketplace.plugin.anymail.tagline": "L’e-mail à froid qui vous dit qui est prêt à parler",
+  "marketplace.plugin.anymail.description":
+    "anymail permet aux agents de voir à quel point chaque entreprise est chaude et pourquoi, de lire les réponses et les consultations d’offres, de vérifier les listes de prospects avant l’envoi, de noter les brouillons et de créer des campagnes dans l’espace de travail connecté. Chaque utilisateur se connecte dans le navigateur et choisit lecture seule, brouillons uniquement ou accès complet.",
+  "marketplace.plugin.anymail.app":
+    "Température des entreprises, réponses, vérification de listes et campagnes, via le serveur MCP d’anymail avec connexion dans le navigateur.",
+  "marketplace.plugin.anymail.prompt.hotToday": "Qu’est-ce qui est chaud aujourd’hui ? Version courte.",
+  "marketplace.plugin.anymail.prompt.waiting": "Qui attend ma réponse ?",
+  "marketplace.plugin.anymail.prompt.checkList":
+    "Vérifie cette liste avant que je leur écrive : acme.com, borealis.io, newco.dev",
   "marketplace.plugin.apify.tagline": "Extraction web et automatisation",
   "marketplace.plugin.apify.description":
     "Apify permet aux agents de rechercher dans l’Apify Store, d’exécuter des Actors qui extraient des données du web, et de lire les résultats. Chaque utilisateur se connecte à son propre compte Apify par le navigateur.",

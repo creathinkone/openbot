@@ -17,7 +17,7 @@ export interface PluginCatalogIndex {
 export const PLUGIN_CATALOG_INDEX: PluginCatalogIndex = {
   schemaVersion: 1,
   catalogVersion: "v1",
-  catalogSha256: "339b7c200e0a8e34b5bfefb8fd7856040ad2517b851f8771e90d28f592f356ba",
+  catalogSha256: "c799ed9a0b83780df09a0a8557e2b56d04bb0fa9df465c220aa612dccddf1889",
   updatedAt: "2026-11-10T00:00:00.000Z",
   plugins: [
     { slug: "aave", version: "1.0.0", featured: true },
@@ -95,6 +95,7 @@ export const PLUGIN_CATALOG_INDEX: PluginCatalogIndex = {
     { slug: "amplemarket", version: "1.0.0", featured: false },
     { slug: "amplitude", version: "1.0.0", featured: false },
     { slug: "ando", version: "1.0.0", featured: false },
+    { slug: "anymail", version: "1.0.0", featured: false },
     { slug: "apify", version: "1.0.0", featured: false },
     { slug: "apollo", version: "1.0.0", featured: false },
     { slug: "artie", version: "1.0.0", featured: false },
@@ -3178,6 +3179,41 @@ export const PLUGIN_CATALOG_DETAILS: Record<string, PluginCatalogDetail> = {
     websiteUrl: "https://www.ando.so",
     privacyPolicyUrl: "https://www.ando.so/security/privacy-policy",
     termsUrl: "https://www.ando.so/security/terms-of-service",
+    skills: [],
+  },
+  anymail: {
+    slug: "anymail",
+    name: "anymail",
+    tagline: "Cold email that tells you who is ready to talk",
+    description:
+      "anymail lets agents check how warm each company is and why, read replies and offer views, check prospect lists before outreach, score drafts, and build campaigns in the signed-in workspace. Each user signs in through the browser and picks read only, drafts only, or full access.",
+    category: "productivity",
+    creatorName: "anymail",
+    iconUrl: "https://anymail.watch/apple-touch-icon.png",
+    version: "1.0.0",
+    prompts: [
+      { id: "prompt-hot-today", text: "What's hot today? Short version." },
+      { id: "prompt-waiting", text: "Who is waiting for my reply?" },
+      { id: "prompt-check-list", text: "Check this list before I write to them: acme.com, borealis.io, newco.dev" },
+    ],
+    apps: [
+      {
+        id: "app-anymail-mcp",
+        name: "anymail",
+        description:
+          "Company temperature, replies, list checks, and campaigns, over anymail's MCP server with browser sign-in.",
+        iconUrl: "https://anymail.watch/apple-touch-icon.png",
+        server: {
+          name: "anymail",
+          transport: "http",
+          url: "https://app.anymail.watch/api/mcp",
+          auth: [{ id: "anymail-oauth", kind: "link", label: "Sign in" }],
+        },
+      },
+    ],
+    websiteUrl: "https://anymail.watch",
+    privacyPolicyUrl: "https://anymail.watch/privacy-policy",
+    termsUrl: "https://anymail.watch/terms-conditions",
     skills: [],
   },
   apify: {

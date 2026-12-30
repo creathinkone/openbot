@@ -74,6 +74,7 @@ export const MARKETPLACE_PLUGIN_SLUGS: ReadonlySet<string> = new Set([
   "amplemarket",
   "amplitude",
   "ando",
+  "anymail",
   "apify",
   "apollo",
   "artie",

@@ -77,6 +77,7 @@
     { "slug": "amplemarket", "version": "1.0.0", "featured": false },
     { "slug": "amplitude", "version": "1.0.0", "featured": false },
     { "slug": "ando", "version": "1.0.0", "featured": false },
+    { "slug": "anymail", "version": "1.0.0", "featured": false },
     { "slug": "apify", "version": "1.0.0", "featured": false },
     { "slug": "apollo", "version": "1.0.0", "featured": false },
     { "slug": "artie", "version": "1.0.0", "featured": false },

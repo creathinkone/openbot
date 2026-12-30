@@ -824,6 +824,14 @@ export const messages = {
   "marketplace.plugin.ando.prompt.catchUp": "סכם מה קרה היום בערוץ המוצר.",
   "marketplace.plugin.ando.prompt.mentions": "אילו שרשורים מזכירים אותי ועדיין צריכים תשובה?",
   "marketplace.plugin.ando.prompt.draftUpdate": "נסח עדכון סטטוס לשרשור ההשקה.",
+  "marketplace.plugin.anymail.tagline": "אימייל קר שמראה לך מי מוכן לדבר",
+  "marketplace.plugin.anymail.description":
+    "anymail מאפשר לסוכנים לראות עד כמה כל חברה חמה ולמה, לקרוא תשובות וצפיות בהצעות, לבדוק רשימות לקוחות פוטנציאליים לפני הפנייה, לדרג טיוטות וליצור קמפיינים בסביבת העבודה המחוברת. כל משתמש מתחבר דרך הדפדפן ובוחר קריאה בלבד, טיוטות בלבד או גישה מלאה.",
+  "marketplace.plugin.anymail.app":
+    "טמפרטורת חברות, תשובות, בדיקת רשימות וקמפיינים, דרך שרת ה-MCP של anymail עם התחברות בדפדפן.",
+  "marketplace.plugin.anymail.prompt.hotToday": "מה חם היום? בקצרה.",
+  "marketplace.plugin.anymail.prompt.waiting": "מי מחכה לתשובה שלי?",
+  "marketplace.plugin.anymail.prompt.checkList": "בדוק את הרשימה הזו לפני שאכתוב להם: acme.com, borealis.io, newco.dev",
   "marketplace.plugin.apify.tagline": "גרידת אתרים ואוטומציה",
   "marketplace.plugin.apify.description":
     "Apify מאפשר לסוכנים לחפש ב-Apify Store, להריץ Actors שגורדים ומחלצים נתוני אתרים ולקרוא את התוצאות. כל משתמש מתחבר לחשבון Apify שלו דרך הדפדפן.",

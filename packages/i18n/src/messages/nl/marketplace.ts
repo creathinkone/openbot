@@ -903,6 +903,15 @@ export const messages = {
   "marketplace.plugin.ando.prompt.catchUp": "Vat samen wat er vandaag in het productkanaal is gebeurd.",
   "marketplace.plugin.ando.prompt.mentions": "In welke threads word ik genoemd en is er nog een antwoord nodig?",
   "marketplace.plugin.ando.prompt.draftUpdate": "Schrijf een conceptstatusupdate voor de lanceringsthread.",
+  "marketplace.plugin.anymail.tagline": "Koude e-mail die laat zien wie klaar is voor een gesprek",
+  "marketplace.plugin.anymail.description":
+    "Met anymail zien agents hoe warm elk bedrijf is en waarom, lezen ze antwoorden en bekeken offertes, controleren ze prospectlijsten vóór het versturen, beoordelen ze concepten en bouwen ze campagnes in de aangemelde werkruimte. Elke gebruiker meldt zich aan in de browser en kiest alleen lezen, alleen concepten of volledige toegang.",
+  "marketplace.plugin.anymail.app":
+    "Bedrijfstemperatuur, antwoorden, lijstcontroles en campagnes, via de MCP-server van anymail met aanmelding in de browser.",
+  "marketplace.plugin.anymail.prompt.hotToday": "Wat is er vandaag heet? Kort.",
+  "marketplace.plugin.anymail.prompt.waiting": "Wie wacht op mijn antwoord?",
+  "marketplace.plugin.anymail.prompt.checkList":
+    "Controleer deze lijst voordat ik ze schrijf: acme.com, borealis.io, newco.dev",
   "marketplace.plugin.apify.tagline": "Webscraping en automatisering",
   "marketplace.plugin.apify.description":
     "Met Apify doorzoeken agents de Apify Store, draaien ze Actors die webdata scrapen en uitlezen, en lezen ze de resultaten. Elke gebruiker logt via de browser in op een eigen Apify-account.",

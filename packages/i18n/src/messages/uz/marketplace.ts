@@ -953,6 +953,15 @@ export const messages = {
   "marketplace.plugin.ando.prompt.catchUp": "Bugun mahsulot kanalida nimalar boʻlganini umumlashtir.",
   "marketplace.plugin.ando.prompt.mentions": "Qaysi tarmoqlarda meni belgilashgan va hali javob kerak?",
   "marketplace.plugin.ando.prompt.draftUpdate": "Ishga tushirish tarmogʻi uchun holat yangilanishi qoralamasini yoz.",
+  "marketplace.plugin.anymail.tagline": "Kim suhbatga tayyorligini koʻrsatadigan sovuq xatlar",
+  "marketplace.plugin.anymail.description":
+    "anymail agentlarga har bir kompaniya qanchalik iliqligini va nima uchunligini koʻrish, javoblar va taklif koʻrishlarini oʻqish, yozishdan oldin kontakt roʻyxatlarini tekshirish, qoralamalarni baholash va tizimga kirilgan ish maydonida kampaniyalar yaratish imkonini beradi. Har bir foydalanuvchi brauzer orqali kiradi va faqat oʻqish, faqat qoralamalar yoki toʻliq kirishni tanlaydi.",
+  "marketplace.plugin.anymail.app":
+    "Kompaniyalar harorati, javoblar, roʻyxat tekshiruvi va kampaniyalar, brauzerda kirish bilan anymail MCP serveri orqali.",
+  "marketplace.plugin.anymail.prompt.hotToday": "Bugun nima qizgʻin? Qisqacha.",
+  "marketplace.plugin.anymail.prompt.waiting": "Kim mening javobimni kutmoqda?",
+  "marketplace.plugin.anymail.prompt.checkList":
+    "Ularga yozishdan oldin bu roʻyxatni tekshir: acme.com, borealis.io, newco.dev",
   "marketplace.plugin.apify.tagline": "Vebdan maʼlumot yigʻish va avtomatlashtirish",
   "marketplace.plugin.apify.description":
     "Apify agentlarga Apify Store da qidirish, veb-maʼlumotlarni yigʻuvchi va ajratib oluvchi Actor larni ishga tushirish hamda natijalarni oʻqish imkonini beradi. Har bir foydalanuvchi brauzer orqali oʻz Apify hisobiga kiradi.",

@@ -876,6 +876,15 @@ export const messages = defineMessages("marketplace", {
   "marketplace.plugin.ando.prompt.catchUp": "Summarize what happened in the product channel today.",
   "marketplace.plugin.ando.prompt.mentions": "Which threads mention me and still need an answer?",
   "marketplace.plugin.ando.prompt.draftUpdate": "Draft a status update for the launch thread.",
+  "marketplace.plugin.anymail.tagline": "Cold email that tells you who is ready to talk",
+  "marketplace.plugin.anymail.description":
+    "anymail lets agents check how warm each company is and why, read replies and offer views, check prospect lists before outreach, score drafts, and build campaigns in the signed-in workspace. Each user signs in through the browser and picks read only, drafts only, or full access.",
+  "marketplace.plugin.anymail.app":
+    "Company temperature, replies, list checks, and campaigns, over anymail's MCP server with browser sign-in.",
+  "marketplace.plugin.anymail.prompt.hotToday": "What's hot today? Short version.",
+  "marketplace.plugin.anymail.prompt.waiting": "Who is waiting for my reply?",
+  "marketplace.plugin.anymail.prompt.checkList":
+    "Check this list before I write to them: acme.com, borealis.io, newco.dev",
   "marketplace.plugin.apify.tagline": "Web scraping and automation",
   "marketplace.plugin.apify.description":
     "Apify lets agents search the Apify Store, run Actors that scrape and extract web data, and read the results. Each user signs in to their own Apify account through the browser.",

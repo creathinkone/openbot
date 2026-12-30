@@ -897,6 +897,15 @@ export const messages = {
   "marketplace.plugin.ando.prompt.catchUp": "Bugün ürün kanalında neler olduğunu özetle.",
   "marketplace.plugin.ando.prompt.mentions": "Beni anan ve hâlâ yanıt bekleyen konuşma dizileri hangileri?",
   "marketplace.plugin.ando.prompt.draftUpdate": "Lansman dizisi için bir durum güncellemesi taslağı hazırla.",
+  "marketplace.plugin.anymail.tagline": "Kimin konuşmaya hazır olduğunu söyleyen soğuk e-posta",
+  "marketplace.plugin.anymail.description":
+    "anymail, ajanların her şirketin ne kadar sıcak olduğunu ve nedenini görmesini, yanıtları ve teklif görüntülemelerini okumasını, göndermeden önce aday listelerini kontrol etmesini, taslakları puanlamasını ve oturum açılmış çalışma alanında kampanya oluşturmasını sağlar. Her kullanıcı tarayıcıdan oturum açar ve salt okuma, yalnızca taslak veya tam erişim seçer.",
+  "marketplace.plugin.anymail.app":
+    "Şirket sıcaklığı, yanıtlar, liste kontrolleri ve kampanyalar; tarayıcıdan oturum açılan anymail MCP sunucusu üzerinden.",
+  "marketplace.plugin.anymail.prompt.hotToday": "Bugün sıcak olan ne? Kısaca.",
+  "marketplace.plugin.anymail.prompt.waiting": "Yanıtımı kim bekliyor?",
+  "marketplace.plugin.anymail.prompt.checkList":
+    "Onlara yazmadan önce bu listeyi kontrol et: acme.com, borealis.io, newco.dev",
   "marketplace.plugin.apify.tagline": "Web kazıma ve otomasyon",
   "marketplace.plugin.apify.description":
     "Apify, ajanların Apify Store'da arama yapmasına, web verilerini kazıyan ve çıkaran Actor'ları çalıştırmasına ve sonuçları okumasına olanak tanır. Her kullanıcı tarayıcı üzerinden kendi Apify hesabında oturum açar.",

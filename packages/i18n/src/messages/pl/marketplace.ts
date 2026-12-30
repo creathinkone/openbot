@@ -920,6 +920,15 @@ export const messages = {
   "marketplace.plugin.ando.prompt.catchUp": "Podsumuj, co dziś działo się na kanale produktowym.",
   "marketplace.plugin.ando.prompt.mentions": "Które wątki wspominają o mnie i nadal wymagają odpowiedzi?",
   "marketplace.plugin.ando.prompt.draftUpdate": "Napisz szkic aktualizacji statusu do wątku o premierze.",
+  "marketplace.plugin.anymail.tagline": "Zimne maile, które mówią, kto jest gotowy na rozmowę",
+  "marketplace.plugin.anymail.description":
+    "anymail pozwala agentom sprawdzać, jak ciepła jest każda firma i dlaczego, czytać odpowiedzi i odsłony ofert, sprawdzać listy kontaktów przed wysyłką, oceniać szkice i budować kampanie w zalogowanym obszarze roboczym. Każdy użytkownik loguje się przez przeglądarkę i wybiera dostęp: tylko odczyt, tylko szkice albo pełny.",
+  "marketplace.plugin.anymail.app":
+    "Temperatura firm, odpowiedzi, sprawdzanie list i kampanie przez serwer MCP anymail z logowaniem w przeglądarce.",
+  "marketplace.plugin.anymail.prompt.hotToday": "Co dziś jest gorące? W skrócie.",
+  "marketplace.plugin.anymail.prompt.waiting": "Kto czeka na moją odpowiedź?",
+  "marketplace.plugin.anymail.prompt.checkList":
+    "Sprawdź tę listę, zanim do nich napiszę: acme.com, borealis.io, newco.dev",
   "marketplace.plugin.apify.tagline": "Web scraping i automatyzacja",
   "marketplace.plugin.apify.description":
     "Apify pozwala agentom przeszukiwać Apify Store, uruchamiać Actory, które zbierają i wyodrębniają dane z sieci, oraz czytać wyniki. Każdy użytkownik loguje się na własne konto Apify przez przeglądarkę.",

@@ -922,6 +922,15 @@ export const messages = {
   "marketplace.plugin.ando.prompt.catchUp": "Rangkum yang terjadi di saluran product hari ini.",
   "marketplace.plugin.ando.prompt.mentions": "Utas mana yang menyebut saya dan masih perlu dijawab?",
   "marketplace.plugin.ando.prompt.draftUpdate": "Buat draf laporan status untuk utas peluncuran.",
+  "marketplace.plugin.anymail.tagline": "Cold email yang memberi tahu siapa yang siap diajak bicara",
+  "marketplace.plugin.anymail.description":
+    "anymail memungkinkan agen melihat seberapa hangat setiap perusahaan dan alasannya, membaca balasan dan tayangan penawaran, memeriksa daftar prospek sebelum menghubungi, menilai draf, dan membuat kampanye di ruang kerja yang sedang masuk. Setiap pengguna masuk melalui browser dan memilih hanya baca, hanya draf, atau akses penuh.",
+  "marketplace.plugin.anymail.app":
+    "Suhu perusahaan, balasan, pemeriksaan daftar, dan kampanye, melalui server MCP anymail dengan masuk lewat browser.",
+  "marketplace.plugin.anymail.prompt.hotToday": "Apa yang sedang panas hari ini? Versi singkat.",
+  "marketplace.plugin.anymail.prompt.waiting": "Siapa yang menunggu balasan saya?",
+  "marketplace.plugin.anymail.prompt.checkList":
+    "Periksa daftar ini sebelum saya menulis kepada mereka: acme.com, borealis.io, newco.dev",
   "marketplace.plugin.apify.tagline": "Web scraping dan otomatisasi",
   "marketplace.plugin.apify.description":
     "Apify memungkinkan agen menelusuri Apify Store, menjalankan Actor yang melakukan scraping dan mengekstrak data web, serta membaca hasilnya. Setiap pengguna masuk ke akun Apify sendiri melalui browser.",

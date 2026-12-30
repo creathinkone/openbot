@@ -3303,6 +3303,47 @@ const ANDO: MarketplacePluginDetail = {
   shareUrl: "https://openbot.run/plugins/ando",
 };
 
+const ANYMAIL: MarketplacePluginDetail = {
+  id: "plugin-anymail",
+  slug: "anymail",
+  name: "anymail",
+  tagline: "Cold email that tells you who is ready to talk",
+  description:
+    "anymail lets agents check how warm each company is and why, read replies and offer views, check prospect lists before outreach, score drafts, and build campaigns in the signed-in workspace. Each user signs in through the browser and picks read only, drafts only, or full access.",
+  category: "productivity",
+  creatorName: "anymail",
+  iconUrl: "https://anymail.watch/apple-touch-icon.png",
+  version: "1.0.0",
+  prompts: [
+    { id: "prompt-hot-today", text: "What's hot today? Short version." },
+    { id: "prompt-waiting", text: "Who is waiting for my reply?" },
+    { id: "prompt-check-list", text: "Check this list before I write to them: acme.com, borealis.io, newco.dev" },
+  ],
+  apps: [
+    {
+      id: "app-anymail-mcp",
+      name: "anymail",
+      description:
+        "Company temperature, replies, list checks, and campaigns, over anymail's MCP server with browser sign-in.",
+      iconUrl: "https://anymail.watch/apple-touch-icon.png",
+      server: {
+        name: "anymail",
+        transport: "http",
+        url: "https://app.anymail.watch/api/mcp",
+        auth: [{ id: "anymail-oauth", kind: "link", label: "Sign in" }],
+      },
+    },
+  ],
+  websiteUrl: "https://anymail.watch",
+  privacyPolicyUrl: "https://anymail.watch/privacy-policy",
+  termsUrl: "https://anymail.watch/terms-conditions",
+  skills: [],
+  installs: 0,
+  featured: false,
+  updatedAt: "2026-11-10T00:00:00.000Z",
+  shareUrl: "https://openbot.run/plugins/anymail",
+};
+
 const APIFY: MarketplacePluginDetail = {
   id: "plugin-apify",
   slug: "apify",
@@ -11390,6 +11431,7 @@ export const MARKETPLACE_PLUGINS: MarketplacePluginDetail[] = [
   AMPLEMARKET,
   AMPLITUDE,
   ANDO,
+  ANYMAIL,
   APIFY,
   APOLLO,
   ARTIE,

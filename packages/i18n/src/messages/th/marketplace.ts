@@ -811,6 +811,14 @@ export const messages = {
   "marketplace.plugin.ando.prompt.catchUp": "สรุปสิ่งที่เกิดขึ้นในช่องผลิตภัณฑ์วันนี้",
   "marketplace.plugin.ando.prompt.mentions": "เธรดไหนกล่าวถึงฉันและยังต้องการคำตอบ",
   "marketplace.plugin.ando.prompt.draftUpdate": "ร่างอัปเดตสถานะสำหรับเธรดการเปิดตัว",
+  "marketplace.plugin.anymail.tagline": "อีเมลเย็นที่บอกว่าใครพร้อมคุย",
+  "marketplace.plugin.anymail.description":
+    "anymail ช่วยให้เอเจนต์ดูว่าแต่ละบริษัทอุ่นแค่ไหนและเพราะอะไร อ่านการตอบกลับและการเปิดดูข้อเสนอ ตรวจรายชื่อผู้มุ่งหวังก่อนติดต่อ ให้คะแนนฉบับร่าง และสร้างแคมเปญในพื้นที่ทำงานที่ลงชื่อเข้าใช้อยู่ ผู้ใช้แต่ละคนลงชื่อเข้าใช้ผ่านเบราว์เซอร์และเลือกอ่านอย่างเดียว ร่างอย่างเดียว หรือสิทธิ์เต็ม",
+  "marketplace.plugin.anymail.app":
+    "อุณหภูมิของบริษัท การตอบกลับ การตรวจรายชื่อ และแคมเปญ ผ่านเซิร์ฟเวอร์ MCP ของ anymail พร้อมการลงชื่อเข้าใช้ในเบราว์เซอร์",
+  "marketplace.plugin.anymail.prompt.hotToday": "วันนี้มีอะไรร้อนแรงบ้าง สรุปสั้นๆ",
+  "marketplace.plugin.anymail.prompt.waiting": "ใครกำลังรอคำตอบจากฉัน",
+  "marketplace.plugin.anymail.prompt.checkList": "ตรวจรายชื่อนี้ก่อนที่ฉันจะเขียนถึงพวกเขา: acme.com, borealis.io, newco.dev",
   "marketplace.plugin.apify.tagline": "การดึงข้อมูลเว็บและระบบอัตโนมัติ",
   "marketplace.plugin.apify.description":
     "Apify ให้เอเจนต์ค้นหา Apify Store รัน Actor ที่ดึงและสกัดข้อมูลเว็บ และอ่านผลลัพธ์ ผู้ใช้แต่ละคนลงชื่อเข้าใช้บัญชี Apify ของตัวเองผ่านเบราว์เซอร์",

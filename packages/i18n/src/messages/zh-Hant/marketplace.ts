@@ -773,6 +773,13 @@ export const messages = {
   "marketplace.plugin.ando.prompt.catchUp": "總結一下今天產品頻道里發生了什麼。",
   "marketplace.plugin.ando.prompt.mentions": "哪些討論串提到了我，並且還需要回復？",
   "marketplace.plugin.ando.prompt.draftUpdate": "為發布討論串起草一條進展更新。",
+  "marketplace.plugin.anymail.tagline": "告訴你誰已準備好溝通的冷郵件",
+  "marketplace.plugin.anymail.description":
+    "anymail 讓智慧體檢視每家公司的熱度及原因，閱讀回覆和報價檢視情況，在聯絡前檢查潛在客戶名單，為草稿評分，並在已登入的工作區中建立營銷活動。每位使用者透過瀏覽器登入，並選擇只讀、僅草稿或完全訪問。",
+  "marketplace.plugin.anymail.app": "公司熱度、回覆、名單檢查和營銷活動，透過瀏覽器登入的 anymail MCP 伺服器提供。",
+  "marketplace.plugin.anymail.prompt.hotToday": "今天有什麼熱門的？簡短版。",
+  "marketplace.plugin.anymail.prompt.waiting": "誰在等我的回覆？",
+  "marketplace.plugin.anymail.prompt.checkList": "在我聯絡他們之前檢查這份名單：acme.com, borealis.io, newco.dev",
   "marketplace.plugin.apify.tagline": "網頁抓取與自動化",
   "marketplace.plugin.apify.description":
     "Apify 讓助手可以搜尋 Apify Store，執行用於抓取和提取網頁資料的 Actor，並讀取結果。每位使用者透過瀏覽器登入自己的 Apify 帳戶。",

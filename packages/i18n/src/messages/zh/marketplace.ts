@@ -771,6 +771,13 @@ export const messages = {
   "marketplace.plugin.ando.prompt.catchUp": "总结一下今天产品频道里发生了什么。",
   "marketplace.plugin.ando.prompt.mentions": "哪些讨论串提到了我，并且还需要回复？",
   "marketplace.plugin.ando.prompt.draftUpdate": "为发布讨论串起草一条进展更新。",
+  "marketplace.plugin.anymail.tagline": "告诉你谁已准备好沟通的冷邮件",
+  "marketplace.plugin.anymail.description":
+    "anymail 让智能体查看每家公司的热度及原因，阅读回复和报价查看情况，在联系前检查潜在客户名单，为草稿评分，并在已登录的工作区中创建营销活动。每位用户通过浏览器登录，并选择只读、仅草稿或完全访问。",
+  "marketplace.plugin.anymail.app": "公司热度、回复、名单检查和营销活动，通过浏览器登录的 anymail MCP 服务器提供。",
+  "marketplace.plugin.anymail.prompt.hotToday": "今天有什么热门的？简短版。",
+  "marketplace.plugin.anymail.prompt.waiting": "谁在等我的回复？",
+  "marketplace.plugin.anymail.prompt.checkList": "在我联系他们之前检查这份名单：acme.com, borealis.io, newco.dev",
   "marketplace.plugin.apify.tagline": "网页抓取与自动化",
   "marketplace.plugin.apify.description":
     "Apify 让助手可以搜索 Apify Store，运行用于抓取和提取网页数据的 Actor，并读取结果。每位用户通过浏览器登录自己的 Apify 账户。",

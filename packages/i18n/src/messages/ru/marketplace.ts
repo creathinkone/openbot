@@ -915,6 +915,15 @@ export const messages = {
   "marketplace.plugin.ando.prompt.catchUp": "Кратко перескажите, что сегодня произошло в канале продукта.",
   "marketplace.plugin.ando.prompt.mentions": "В каких тредах меня упомянули и ещё ждут ответа?",
   "marketplace.plugin.ando.prompt.draftUpdate": "Подготовьте черновик отчёта о статусе для треда запуска.",
+  "marketplace.plugin.anymail.tagline": "Холодные письма, которые показывают, кто готов к разговору",
+  "marketplace.plugin.anymail.description":
+    "anymail позволяет агентам видеть, насколько тёплая каждая компания и почему, читать ответы и просмотры предложений, проверять списки контактов перед рассылкой, оценивать черновики и создавать кампании в рабочем пространстве, где выполнен вход. Каждый пользователь входит через браузер и выбирает доступ: только чтение, только черновики или полный.",
+  "marketplace.plugin.anymail.app":
+    "Температура компаний, ответы, проверка списков и кампании через MCP-сервер anymail со входом в браузере.",
+  "marketplace.plugin.anymail.prompt.hotToday": "Что сегодня горячее? Коротко.",
+  "marketplace.plugin.anymail.prompt.waiting": "Кто ждёт моего ответа?",
+  "marketplace.plugin.anymail.prompt.checkList":
+    "Проверь этот список, прежде чем я им напишу: acme.com, borealis.io, newco.dev",
   "marketplace.plugin.apify.tagline": "Веб-скрейпинг и автоматизация",
   "marketplace.plugin.apify.description":
     "Apify позволяет агентам искать в Apify Store, запускать Actors, которые собирают и извлекают веб-данные, и читать результаты. Каждый пользователь входит в свой аккаунт Apify через браузер.",

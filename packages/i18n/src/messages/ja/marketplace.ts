@@ -910,6 +910,14 @@ export const messages = {
   "marketplace.plugin.ando.prompt.catchUp": "今日の product チャンネルで何があったか要約してください。",
   "marketplace.plugin.ando.prompt.mentions": "私がメンションされていて、まだ返事が必要なスレッドはどれですか？",
   "marketplace.plugin.ando.prompt.draftUpdate": "ローンチのスレッド用に、状況報告を下書きしてください。",
+  "marketplace.plugin.anymail.tagline": "話す準備ができている相手がわかるコールドメール",
+  "marketplace.plugin.anymail.description":
+    "anymail を使うと、エージェントは各企業の温度感とその理由の確認、返信と提案書の閲覧状況の確認、送信前の見込み客リストのチェック、下書きの採点、サインイン中のワークスペースでのキャンペーン作成ができます。各ユーザーはブラウザでサインインし、読み取りのみ、下書きのみ、フルアクセスから選びます。",
+  "marketplace.plugin.anymail.app":
+    "企業の温度感、返信、リストチェック、キャンペーンを、ブラウザでサインインする anymail の MCP サーバー経由で。",
+  "marketplace.plugin.anymail.prompt.hotToday": "今日のホットな案件は？ 短くまとめて。",
+  "marketplace.plugin.anymail.prompt.waiting": "私の返信を待っているのは誰？",
+  "marketplace.plugin.anymail.prompt.checkList": "連絡する前にこのリストを確認して: acme.com, borealis.io, newco.dev",
   "marketplace.plugin.apify.tagline": "ウェブスクレイピングと自動化",
   "marketplace.plugin.apify.description":
     "Apify を使うと、エージェントは Apify Store を検索し、ウェブのデータをスクレイピングして抽出する Actor を実行し、その結果を読み取れます。各ユーザーはブラウザーで自分の Apify アカウントにサインインします。",

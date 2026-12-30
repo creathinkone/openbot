@@ -824,6 +824,14 @@ export const messages = {
   "marketplace.plugin.ando.prompt.catchUp": "오늘 제품 채널에서 있었던 일을 요약해 줘.",
   "marketplace.plugin.ando.prompt.mentions": "나를 언급했는데 아직 답하지 않은 스레드가 어떤 게 있어?",
   "marketplace.plugin.ando.prompt.draftUpdate": "출시 스레드에 올릴 상황 업데이트 초안을 써 줘.",
+  "marketplace.plugin.anymail.tagline": "대화할 준비가 된 사람을 알려주는 콜드 이메일",
+  "marketplace.plugin.anymail.description":
+    "anymail을 사용하면 에이전트가 각 회사가 얼마나 뜨거운지와 그 이유를 확인하고, 답장과 제안서 열람을 읽고, 연락 전에 잠재 고객 목록을 점검하고, 초안을 평가하고, 로그인한 워크스페이스에서 캠페인을 만들 수 있습니다. 각 사용자는 브라우저로 로그인하고 읽기 전용, 초안만, 전체 액세스 중에서 선택합니다.",
+  "marketplace.plugin.anymail.app":
+    "회사 온도, 답장, 목록 점검, 캠페인을 브라우저 로그인 방식의 anymail MCP 서버로 제공합니다.",
+  "marketplace.plugin.anymail.prompt.hotToday": "오늘 뜨거운 건 뭐야? 짧게.",
+  "marketplace.plugin.anymail.prompt.waiting": "누가 내 답장을 기다리고 있어?",
+  "marketplace.plugin.anymail.prompt.checkList": "연락하기 전에 이 목록을 확인해 줘: acme.com, borealis.io, newco.dev",
   "marketplace.plugin.apify.tagline": "웹 스크래핑 및 자동화",
   "marketplace.plugin.apify.description":
     "Apify를 사용하면 에이전트가 Apify Store를 검색하고, 웹 데이터를 스크래핑하고 추출하는 Actor를 실행하고, 결과를 읽을 수 있어요. 사용자는 각자 브라우저에서 자신의 Apify 계정으로 로그인해요.",
