@@ -2,8 +2,8 @@
 
 A **runner** is a second computer of the same owner that runs the provider CLI for the agents of a
 **home** computer. The home keeps `openbot.db`: chats, memories, routines and channels. So all agents
-use one knowledge base, on each computer that they run on. A runner is a normal OpenBot server with
-"Use as a runner" on. Only the owner can turn it on and use it.
+use one knowledge base, on each computer that they run on. A runner is a normal OpenBot server that
+a home added. Only the owner can add and use it.
 
 ```text
 home (desktop app)                         runner (any OpenBot server of the owner)
@@ -14,7 +14,7 @@ OpenBot tools (MCP over stdio of the CLI)  its own provider sign-in
 
 ## Choose the computer
 
-`RunnerStore` (`openbot-runners-v1.json` in the user data) holds the switch of this computer, the
+`RunnerStore` (`openbot-runners-v1.json` in the user data) holds the homes that use this computer, the
 runner of each agent, the own choice of a thread, and the runner of each provider session. The main chat sets the runner of
 the agent, and its threads, routines and channels follow. A thread can have its own computer.
 There is no database migration. `RunnerService.placed` puts `runnerId` on the agent of a run;
@@ -116,15 +116,17 @@ channel itself, such as a gap in the events, is a lost link.
   server connection, so it proves the key better than a user who compares fingerprints. The keys go to files of OpenBot, never to the
   known hosts of the user. When no runner of the account has the key, `runners.addOverSsh` returns `unknownHost` with the fingerprint,
   and the user selects "Trust and connect" one time. OpenBot asks there, because an installation sends a server claim.
-- **Add** (`ServerSharingSection.tsx`): Server Settings > Sharing has the runner switch and the computers of the account.
+- **Add** (`ServerSharingSection.tsx`): Server Settings > Sharing has the computers that the owner added.
   "Add computer" opens a dialog with the IP address, username and port. The address field (`SshAddressField.tsx`) opens a list of the known addresses. `ssh-hosts.ts` reads the suggestions from
   `~/.ssh/config` and `known_hosts`; they stay on this computer. `runners.addOverSsh` with `install: false` looks for a server of
   the account at that address and connects it. When there is none, it only reports that OpenBot is not installed or
   not signed in, and changes nothing there. The user can then start the install.
 - **List:** `RunnerStore.added` keeps the computers that the owner added or removed. A computer of the account that already is a
-  runner is added at the first look; the others show only in the dialog, under "From your account". `runners.add` turns the runner
-  on over the server connection, with no SSH. `runners.remove` closes SSH, deletes the name and icon, and sends each agent and chat
-  back home. It changes nothing on the other computer, because another home can use it, and it is refused while an agent works there.
+  runner is added at the first look; the others show only in the dialog, under "From your account". There is
+  no switch: the runner keeps the ID of each home that added it (`/v1/runner/use`) and serves only those homes. `runners.add` adds the
+  home over the server connection, with no SSH. `runners.remove` closes SSH, deletes the name and icon, sends each agent and chat back
+  home, and takes the home off the runner, which ends its processes there. Another home keeps the runner. It is refused while an agent
+  works there. An offline runner hears it when it is back, and an added runner that lost its data is added again (`RunnerService.states`).
   Each computer shows its way: SSH, a direct connection or the relay (`RunnerSummary.connection`).
 - **Map** (`RunnerMap.tsx`): this computer is in the middle, because runners do not connect to each other. Each line shows the way
   of one computer. It uses the lines and the card of the server links map.
@@ -135,7 +137,7 @@ channel itself, such as a gap in the events, is a lost link.
   of the home read them with `/v1/runners/looks`. Only the home app changes them, because its settings hold the list.
 - **Install** (`ssh-install.ts`): "New server on another computer" can run
   `scripts/install-server.sh` over SSH, as root or with `sudo -n`. The one-time server claim goes in the
-  input, never in an argument. OpenBot then finds the new server, turns on "Use as a runner" and connects.
+  input, never in an argument. OpenBot then finds the new server, adds it as a runner and connects.
   OpenBot first tries the servers of the account at that address. A computer that is already one of them is only
   connected.
 

@@ -1104,10 +1104,6 @@ export const messages = defineMessages("server", {
   "server.computer.approve.allow": "Allow",
   "server.computer.approve.always": "Allow this agent until you stop sharing",
   "server.settings.computerName": "Computer name",
-  "server.settings.runnerTitle": "Runner",
-  "server.settings.runner": "Use as a runner",
-  "server.settings.runnerDescription":
-    "Your other computers can run their agents on this one. The agents use the files and the AI sign-ins of this computer.",
   "server.settings.computerNameDescription":
     "Agents use this name for this computer. All servers that you share it with see the same name. Leave it empty to use the system name.",
   "server.install.sshAddress": "SSH address",
@@ -1119,13 +1115,9 @@ export const messages = defineMessages("server", {
   "server.install.sshInstalling": "Installing OpenBot…",
   "server.install.sshWaiting": "Waiting for the server to connect…",
   "server.install.sshConnecting": "Connecting over SSH…",
-  "server.settings.runnerSsh": "SSH connection",
-  "server.settings.runnerSshDescription":
-    "Agents reach this computer over SSH, also when OpenBot cannot connect to it in the usual way.",
   "server.settings.runnerSshConnected": "Connected to {address}",
   "server.settings.runnerSshConnecting": "Connecting to {address}…",
   "server.settings.runnerSshConnect": "Connect",
-  "server.settings.runnerSshRemove": "Remove",
   "server.settings.sharingTitle": "Sharing",
   "server.settings.sharingDescription": "Run agents on your other computers.",
   "server.settings.sharingExperimental":
@@ -1133,7 +1125,6 @@ export const messages = defineMessages("server", {
   "server.settings.sharingAddComputer": "Add computer",
   "server.settings.sharingHosts": "From your SSH settings",
   "server.settings.sharingComputers": "Your computers",
-  "server.settings.sharingAdd": "Connect over SSH",
   "server.settings.sharingHost": "IP address or SSH name",
   "server.settings.sharingPort": "Port",
   "server.settings.sharingUser": "Username",

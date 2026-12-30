@@ -90,7 +90,7 @@ interface RunnerProcess {
 
 export interface RunnerHostOptions {
   readonly root: string;
-  readonly enabled: () => boolean;
+  readonly enabled: (homeId: string) => boolean;
   readonly cli: (provider: RunnerProviderId) => Effect.Effect<AgentCliInfo | null>;
   readonly environment?: (provider: RunnerProviderId) => Readonly<Record<string, string>>;
   readonly claudeSignIn?: (environment: Readonly<Record<string, string>>) => Effect.Effect<DynamicRecord>;
@@ -133,7 +133,7 @@ export class RunnerHost {
       this.#homeRuns.set(homeId, homeRun);
       yield* this.#starts.withPermit(this.#clearOlderRuns(homeId, homeRun));
     }
-    const enabled = this.#options.enabled();
+    const enabled = this.#options.enabled(homeId);
     const root = this.#root(homeId);
     const providers: RunnerProvider[] = [];
     if (enabled) {
@@ -169,7 +169,7 @@ export class RunnerHost {
   }
 
   readonly #start = Effect.fn("RunnerHost.start")(function* (this: RunnerHost, request: RunnerStartRequest) {
-    yield* this.#requireEnabled();
+    yield* this.#requireEnabled(request.homeId);
     yield* Effect.promise(() => this.#oldRunsCleared);
     if (this.#stoppedEarly.delete(request.processId)) return yield* gone();
     const known = this.#processes.get(request.processId);
@@ -212,7 +212,7 @@ export class RunnerHost {
         0,
         ...codexVariableOverrides(environment).flatMap((override) => ["-c", override]),
       );
-    yield* this.#requireEnabled();
+    yield* this.#requireEnabled(request.homeId);
     const journal = yield* runnerSync(() => new ProcessJournal(join(files, "journal"), request.provider));
     const env = processEnvironment(request.provider, cli, { ...runnerVariables(request.env), ...environment });
     const child = yield* runnerSync(() => startProcess(cli, args, cwd, env));
@@ -323,7 +323,7 @@ export class RunnerHost {
     this: RunnerHost,
     { homeId, sessionIds }: RunnerForgetSessionsRequest,
   ) {
-    yield* this.#requireEnabled();
+    yield* this.#requireEnabled(homeId);
     const keys = new Set(sessionIds.map((id) => `claude:${id}`));
     yield* this.#endProcesses((entry) => entry.homeId === homeId && entry.key !== null && keys.has(entry.key));
     const environments = [{ ...process.env, ...this.#options.environment?.("claude") }];
@@ -347,7 +347,7 @@ export class RunnerHost {
   }).bind(this);
 
   folder(homeId: string): Effect.Effect<SyncFolder, RunnerFailure> {
-    return this.#requireEnabled().pipe(
+    return this.#requireEnabled(homeId).pipe(
       Effect.map(() => {
         const known = this.#folders.get(homeId);
         if (known) return known;
@@ -358,9 +358,9 @@ export class RunnerHost {
     );
   }
 
-  readonly endAll = Effect.fn("RunnerHost.endAll")(function* (this: RunnerHost) {
-    yield* this.#starts.withPermit(this.#endProcesses(() => true));
-  }).bind(this);
+  endHome(homeId: string): Effect.Effect<void> {
+    return this.#starts.withPermit(this.#endProcesses((entry) => entry.homeId === homeId));
+  }
 
   #endProcesses(ends: (entry: RunnerProcess) => boolean): Effect.Effect<void> {
     return Effect.forEach(
@@ -388,8 +388,8 @@ export class RunnerHost {
     return join(this.#options.root, ".recovery", homeId);
   }
 
-  #requireEnabled(): Effect.Effect<void, RunnerFailure> {
-    return this.#options.enabled() && !this.#disposed
+  #requireEnabled(homeId: string): Effect.Effect<void, RunnerFailure> {
+    return this.#options.enabled(homeId) && !this.#disposed
       ? Effect.void
       : Effect.fail(new RunnerFailure({ cause: new RunnerOff(sourceText("error.runner.off")) }));
   }

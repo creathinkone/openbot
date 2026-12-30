@@ -972,10 +972,6 @@ export const messages = {
   "server.computer.approve.allow": "Permitir",
   "server.computer.approve.always": "Permitir este agente até desativar o compartilhamento",
   "server.settings.computerName": "Nome do computador",
-  "server.settings.runnerTitle": "Runner",
-  "server.settings.runner": "Usar como runner",
-  "server.settings.runnerDescription":
-    "Seus outros computadores podem executar os agentes deles neste. Os agentes usam os arquivos e os logins de IA deste computador.",
   "server.settings.computerNameDescription":
     "Os agentes usam este nome para este computador. Todos os servidores com os quais você o compartilha veem o mesmo nome. Deixe vazio para usar o nome do sistema.",
   "server.install.sshAddress": "Endereço SSH",
@@ -987,13 +983,9 @@ export const messages = {
   "server.install.sshInstalling": "Instalando o OpenBot…",
   "server.install.sshWaiting": "Aguardando a conexão do servidor…",
   "server.install.sshConnecting": "Conectando por SSH…",
-  "server.settings.runnerSsh": "Conexão SSH",
-  "server.settings.runnerSshDescription":
-    "Os agentes acessam este computador por SSH, também quando o OpenBot não consegue se conectar da forma habitual.",
   "server.settings.runnerSshConnected": "Conectado a {address}",
   "server.settings.runnerSshConnecting": "Conectando a {address}…",
   "server.settings.runnerSshConnect": "Conectar",
-  "server.settings.runnerSshRemove": "Remover",
   "server.settings.sharingTitle": "Compartilhamento",
   "server.settings.sharingDescription": "Execute agentes nos seus outros computadores.",
   "server.settings.sharingExperimental":
@@ -1001,7 +993,6 @@ export const messages = {
   "server.settings.sharingAddComputer": "Adicionar computador",
   "server.settings.sharingHosts": "Das suas configurações SSH",
   "server.settings.sharingComputers": "Seus computadores",
-  "server.settings.sharingAdd": "Conectar por SSH",
   "server.settings.sharingHost": "Endereço IP ou nome SSH",
   "server.settings.sharingPort": "Porta",
   "server.settings.sharingUser": "Usuário",

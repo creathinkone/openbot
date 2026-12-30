@@ -193,7 +193,6 @@ interface HostServiceOptions {
   runner?: ForwardedApiOptions["runner"];
   runnerDoors?: ForwardedApiOptions["runnerDoors"];
   runnerChoices?: ForwardedApiOptions["runnerChoices"];
-  runnerSharing?: ForwardedApiOptions["runnerSharing"];
   hostedSites?: ForwardedApiOptions["hostedSites"];
   events?: ForwardedApiOptions["events"];
   agentImport?: ForwardedApiOptions["agentImport"];
@@ -614,7 +613,6 @@ export class HostService extends EventEmitter<HostEvents> {
       ...(options.runner === undefined ? {} : { runner: options.runner }),
       ...(options.runnerDoors === undefined ? {} : { runnerDoors: options.runnerDoors }),
       ...(options.runnerChoices === undefined ? {} : { runnerChoices: options.runnerChoices }),
-      ...(options.runnerSharing === undefined ? {} : { runnerSharing: options.runnerSharing }),
       ...(options.hostedSites === undefined ? {} : { hostedSites: options.hostedSites }),
       ...(options.events === undefined ? {} : { events: options.events }),
       ...(options.agentImport === undefined ? {} : { agentImport: options.agentImport }),

@@ -70,21 +70,12 @@ export type ChooseRunnerInput = RunnerChat & {
   runnerId: string | null;
 };
 
-export type RunnerSharing = {
-  enabled: boolean;
-};
-
 export interface RunnerSshRoute {
   serverId: string;
   address: string;
   connected: boolean;
   problem: string | null;
   refused: boolean;
-}
-
-export interface ConnectRunnerSshInput {
-  serverId: string;
-  address: string;
 }
 
 export interface RunnerSshHost {

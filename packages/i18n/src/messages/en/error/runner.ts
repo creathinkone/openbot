@@ -2,7 +2,7 @@ import { defineMessages } from "../../../message";
 
 export const messages = defineMessages("error.runner", {
   "error.runner.off":
-    "The runner is off. Turn on “Use as a runner” in the server settings of that computer, or choose another computer.",
+    "That computer is not one of your added computers now. Add it in Server Settings > Sharing, or choose another computer.",
   "error.runner.providerMissing": "The AI provider is not installed or not signed in on this runner.",
   "error.runner.processGone": "The runner stopped the agent process.",
   "error.runner.launchTooLarge": "The instructions of the agent are too long for the runner.",

@@ -1014,10 +1014,6 @@ export const messages = {
   "server.computer.approve.allow": "Разрешить",
   "server.computer.approve.always": "Разрешать этому агенту, пока не отключите доступ",
   "server.settings.computerName": "Имя компьютера",
-  "server.settings.runnerTitle": "Раннер",
-  "server.settings.runner": "Использовать как раннер",
-  "server.settings.runnerDescription":
-    "Другие ваши компьютеры могут запускать своих агентов на этом. Агенты используют файлы и входы в ИИ этого компьютера.",
   "server.settings.computerNameDescription":
     "Агенты используют это имя для этого компьютера. Все серверы, которым вы его открываете, видят одно и то же имя. Оставьте поле пустым, чтобы использовать системное имя.",
   "server.install.sshAddress": "Адрес SSH",
@@ -1030,13 +1026,9 @@ export const messages = {
   "server.install.sshInstalling": "Установка OpenBot…",
   "server.install.sshWaiting": "Ожидание подключения сервера…",
   "server.install.sshConnecting": "Подключение по SSH…",
-  "server.settings.runnerSsh": "Подключение SSH",
-  "server.settings.runnerSshDescription":
-    "Агенты подключаются к этому компьютеру по SSH, даже если OpenBot не может связаться с ним обычным способом.",
   "server.settings.runnerSshConnected": "Подключено к {address}",
   "server.settings.runnerSshConnecting": "Подключение к {address}…",
   "server.settings.runnerSshConnect": "Подключить",
-  "server.settings.runnerSshRemove": "Удалить",
   "server.settings.sharingTitle": "Общий доступ",
   "server.settings.sharingDescription": "Запускайте агентов на других своих компьютерах.",
   "server.settings.sharingExperimental":
@@ -1044,7 +1036,6 @@ export const messages = {
   "server.settings.sharingAddComputer": "Добавить компьютер",
   "server.settings.sharingHosts": "Из ваших настроек SSH",
   "server.settings.sharingComputers": "Ваши компьютеры",
-  "server.settings.sharingAdd": "Подключение по SSH",
   "server.settings.sharingHost": "IP-адрес или имя SSH",
   "server.settings.sharingPort": "Порт",
   "server.settings.sharingUser": "Пользователь",

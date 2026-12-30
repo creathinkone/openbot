@@ -161,7 +161,7 @@ import { ROUTINE_RESULTS_ROUTES } from "@openbot/contracts/team-protocol/routine
 import { ROUTINE_RUN_COMMAND_ROUTES } from "@openbot/contracts/team-protocol/routine-run-command-v1";
 import { ROUTINE_RUN_PLACE_ROUTES } from "@openbot/contracts/team-protocol/routine-run-place-v1";
 import { ROUTINES_ONCE_ROUTES } from "@openbot/contracts/team-protocol/routines-once-v1";
-import { RUNNER_CHOICES_ROUTES, RUNNER_SHARING_ROUTES } from "@openbot/contracts/team-protocol/runner-choices-v1";
+import { RUNNER_CHOICES_ROUTES } from "@openbot/contracts/team-protocol/runner-choices-v1";
 import { RUNNER_ROUTES } from "@openbot/contracts/team-protocol/runner-v1";
 import { SERVER_AUDIT_ROUTES } from "@openbot/contracts/team-protocol/server-audit-v1";
 import { SERVER_RECAP_ROUTES } from "@openbot/contracts/team-protocol/server-recap-v1";
@@ -471,7 +471,6 @@ const UNSYNCED_POSTS: ReadonlySet<string> = new Set([
   CLIENT_COMPUTER_ROUTES.result,
   ...Object.values(RUNNER_ROUTES),
   ...Object.values(RUNNER_CHOICES_ROUTES),
-  ...Object.values(RUNNER_SHARING_ROUTES),
   FOLLOW_UP_ROUTES.status,
   FOLLOW_UP_ROUTES.server,
   LIVE_ACTIVITY_PUSH_ROUTES.register,

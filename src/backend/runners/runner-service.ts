@@ -234,6 +234,18 @@ export class RunnerService {
     return this.#computers.list().find((computer) => computer.id === runnerId)?.name ?? null;
   }
 
+  use(runnerId: string, inUse: boolean): Effect.Effect<void, RunnerFailure> {
+    const request = { homeId: this.store.homeId, inUse };
+    return this.#computers
+      .request(runnerId, RUNNER_ROUTES.use, request, () => undefined)
+      .pipe(Effect.ensuring(Effect.sync(() => this.runnerChanged(runnerId))));
+  }
+
+  readonly add = Effect.fn("RunnerService.add")(function* (this: RunnerService, runnerId: string) {
+    yield* this.use(runnerId, true);
+    yield* this.store.addComputer(runnerId).pipe(toRunnerFailure);
+  }).bind(this);
+
   readonly remove = Effect.fn("RunnerService.remove")(function* (this: RunnerService, runnerId: string) {
     const computer = this.#computers.list().find(({ id }) => id === runnerId);
     if (computer?.online && this.#openTurns.get(runnerId)?.working)
@@ -243,6 +255,11 @@ export class RunnerService {
 
   readonly states = Effect.fn("RunnerService.states")(function* (this: RunnerService) {
     const states = yield* this.#readStates();
+    for (const { id, online, supported, enabled } of states) {
+      const added = this.store.isAdded(id);
+      if (online && supported && added !== null && added !== enabled)
+        Effect.runFork(this.use(id, added).pipe(Effect.ignore));
+    }
     for (const { id, enabled } of states)
       if (enabled && this.store.isAdded(id) === null) yield* this.store.addComputer(id).pipe(Effect.ignore);
     return states.map((state): RunnerState => ({ ...state, added: this.store.isAdded(state.id) === true }));

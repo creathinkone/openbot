@@ -141,7 +141,7 @@ import type { WorkflowFileExporter } from "../workflow-file-export";
 import type { WorkflowFoldersService } from "../workflow-folders-service";
 import type { TeamApiGeminiLiveVoice } from "./route-gemini-live-voice";
 import type { RunnerDoors } from "./route-runner";
-import type { TeamApiRunnerChoices, TeamApiRunnerSharing } from "./route-runner-choices";
+import type { TeamApiRunnerChoices } from "./route-runner-choices";
 
 export type ChannelSettingsMethod =
   | "listChannelMemories"
@@ -904,7 +904,6 @@ export interface TeamApiOptions {
   runner?: RunnerHost;
   runnerDoors?: RunnerDoors;
   runnerChoices?: TeamApiRunnerChoices;
-  runnerSharing?: TeamApiRunnerSharing;
   hostedSites?: TeamApiHostedSites;
   agentImport?: TeamApiAgentImport;
   hermesImport?: TeamApiHermesImport;

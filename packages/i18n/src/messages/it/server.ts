@@ -970,10 +970,6 @@ export const messages = {
   "server.computer.approve.allow": "Consenti",
   "server.computer.approve.always": "Consenti questo agente finché condividi",
   "server.settings.computerName": "Nome del computer",
-  "server.settings.runnerTitle": "Runner",
-  "server.settings.runner": "Usa come runner",
-  "server.settings.runnerDescription":
-    "Gli altri tuoi computer possono eseguire i loro agenti su questo. Gli agenti usano i file e gli accessi IA di questo computer.",
   "server.settings.computerNameDescription":
     "Gli agenti usano questo nome per questo computer. Tutti i server con cui lo condividi vedono lo stesso nome. Lascialo vuoto per usare il nome di sistema.",
   "server.install.sshAddress": "Indirizzo SSH",
@@ -986,13 +982,9 @@ export const messages = {
   "server.install.sshInstalling": "Installazione di OpenBot…",
   "server.install.sshWaiting": "In attesa che il server si connetta…",
   "server.install.sshConnecting": "Connessione tramite SSH…",
-  "server.settings.runnerSsh": "Connessione SSH",
-  "server.settings.runnerSshDescription":
-    "Gli agenti raggiungono questo computer tramite SSH, anche quando OpenBot non riesce a connettersi nel modo solito.",
   "server.settings.runnerSshConnected": "Connesso a {address}",
   "server.settings.runnerSshConnecting": "Connessione a {address}…",
   "server.settings.runnerSshConnect": "Connetti",
-  "server.settings.runnerSshRemove": "Rimuovi",
   "server.settings.sharingTitle": "Condivisione",
   "server.settings.sharingDescription": "Esegui agenti sugli altri tuoi computer.",
   "server.settings.sharingExperimental":
@@ -1000,7 +992,6 @@ export const messages = {
   "server.settings.sharingAddComputer": "Aggiungi computer",
   "server.settings.sharingHosts": "Dalle tue impostazioni SSH",
   "server.settings.sharingComputers": "I tuoi computer",
-  "server.settings.sharingAdd": "Connetti tramite SSH",
   "server.settings.sharingHost": "Indirizzo IP o nome SSH",
   "server.settings.sharingPort": "Porta",
   "server.settings.sharingUser": "Nome utente",

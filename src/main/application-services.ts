@@ -637,7 +637,6 @@ import type { UncleanExitProperties } from "./run-marker";
 import { RunnerDoor } from "./runner-door";
 import {
   createRunnerChoices,
-  createRunnerSharing,
   type RunnerChoices,
   runnerComputers,
   runnerInstallScript,
@@ -690,7 +689,6 @@ import { AGENT_CERTIFICATES_FILE, agentCertificateEnvironment } from "./system-c
 import { createSystemCliTracker } from "./system-cli-tracker";
 import { mcpSignInSharedWithOthers } from "./team-api/mcp-member-access";
 import type { TeamApiGeminiLiveVoice } from "./team-api/route-gemini-live-voice";
-import type { TeamApiRunnerSharing } from "./team-api/route-runner-choices";
 import { LEGACY_TEAM_STORE_FILE, TEAM_STORE_FILE, TeamStore } from "./team-store";
 import { TeamWebRtcBridge } from "./team-webrtc-bridge";
 import { TeamWebRtcClientTransport } from "./team-webrtc-client-transport";
@@ -1020,7 +1018,6 @@ export interface ApplicationServices extends RemoteSessionServices {
   linkAccount: LinkAccountService;
   nearWallet: NearWalletService;
   runnerChoices: RunnerChoices | null;
-  runnerSharing: TeamApiRunnerSharing;
   runnerSsh: RunnerSsh | null;
   onRunnersChanged: (listener: () => void) => () => void;
   runnerChanged: (runnerId: string) => void;
@@ -3298,7 +3295,7 @@ export async function createApplicationServices({
   Effect.runFork(runners.clearRecovery);
   const runnerHost = new RunnerHost({
     root: join(openbotRoot, "Runner"),
-    enabled: () => runnerStore.enabled,
+    enabled: (homeId) => runnerStore.isUsedBy(homeId),
     cli: (provider) =>
       service.ensureRunnerProvider(provider).pipe(
         Effect.map(() => service.runnerCli(provider)),
@@ -5104,7 +5101,6 @@ export async function createApplicationServices({
     Effect.succeed(null);
   const geminiLive = geminiLiveHost(service, geminiLiveKeys);
   const runnerChoices = desktop ? createRunnerChoices({ runners, agents: service }) : null;
-  const runnerSharing = createRunnerSharing({ store: runnerStore, host: runnerHost });
   const runnerDoor = new RunnerDoor({
     host: runnerHost,
     store: runnerStore,
@@ -5121,7 +5117,6 @@ export async function createApplicationServices({
     runner: runnerHost,
     runnerDoors: runnerDoor,
     ...(runnerChoices ? { runnerChoices } : {}),
-    runnerSharing,
     defaultServerDeleted,
     watchRelay,
     pluginCatalogLoaded: () => pluginCatalog.loaded(),
@@ -6871,7 +6866,6 @@ export async function createApplicationServices({
     linkAccount,
     nearWallet,
     runnerChoices,
-    runnerSharing,
     runnerSsh,
     onRunnersChanged: (listener) => runners.onChanged(listener),
     runnerChanged: (runnerId) => runners.runnerChanged(runnerId),

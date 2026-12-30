@@ -1,18 +1,9 @@
-import type {
-  ChatRunner,
-  ChooseRunnerInput,
-  RunnerChat,
-  RunnerLook,
-  RunnerSharing,
-  RunnerSummary,
-} from "@openbot/contracts/ipc";
+import type { ChatRunner, ChooseRunnerInput, RunnerChat, RunnerLook, RunnerSummary } from "@openbot/contracts/ipc";
 import {
   decodeChooseRunner,
   decodeRunnerChat,
-  decodeRunnerSharing,
   RUNNER_CHOICES_CODECS,
   RUNNER_CHOICES_ROUTES,
-  RUNNER_SHARING_ROUTES,
 } from "@openbot/contracts/team-protocol/runner-choices-v1";
 import { sourceText } from "@openbot/i18n/source";
 import { HttpError } from "./http-error";
@@ -26,32 +17,19 @@ export interface TeamApiRunnerChoices {
   looks(): RunnerLook[];
 }
 
-export interface TeamApiRunnerSharing {
-  read(): RunnerSharing;
-  set(sharing: RunnerSharing): Promise<RunnerSharing>;
-}
-
-interface RunnerChoiceRoutes {
-  choices: TeamApiRunnerChoices | undefined;
-  sharing: TeamApiRunnerSharing | undefined;
-}
-
 type RunnerChoicesContext = Pick<TeamApiRequestContext, "agentLevel" | "json" | "method" | "request" | "url"> & {
   readonly member: Pick<TeamApiRequestContext["member"], "role">;
 };
 
 export async function routeRunnerChoices(
   context: RunnerChoicesContext,
-  { choices, sharing }: RunnerChoiceRoutes,
+  choices: TeamApiRunnerChoices | undefined,
 ): Promise<RouteOutcome> {
   const { method, url, request, json, member, agentLevel } = context;
   if (method !== "POST" || !RUNNER_CHOICES_CODECS.has(url.pathname)) return "unmatched";
   requireOwner(member.role);
   const invalid = sourceText("error.team.requestFailed");
   const body = await readJson(request);
-  if (sharing && url.pathname === RUNNER_SHARING_ROUTES.read) return json(200, sharing.read());
-  if (sharing && url.pathname === RUNNER_SHARING_ROUTES.set)
-    return json(200, await sharing.set(validInput(decodeRunnerSharing, body, invalid)));
   if (url.pathname === RUNNER_CHOICES_ROUTES.read) {
     const chat = validInput(decodeRunnerChat, body, invalid);
     if (agentLevel(chat.agentId) === "none") throw new HttpError(404, sourceText("error.team.agentNotFound"));

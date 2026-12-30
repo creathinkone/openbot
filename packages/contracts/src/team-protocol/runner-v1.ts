@@ -7,6 +7,7 @@ const CLAUDE_SESSION_ID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/iu;
 
 export const RUNNER_ROUTES = {
   open: "/v1/runner/open",
+  use: "/v1/runner/use",
   door: "/v1/runner/door",
   start: "/v1/runner/process/start",
   claim: "/v1/runner/process/claim",
@@ -69,6 +70,8 @@ export type RunnerOpenAnswer = {
 };
 
 export type RunnerDoorRequest = { homeId: string; trial: boolean };
+export type RunnerUseRequest = { homeId: string; inUse: boolean };
+
 export type RunnerDoorAnswer = { port: number; token: string; hostKeys: string[] };
 
 export type RunnerLaunchFile = { token: string; text: string };
@@ -235,6 +238,11 @@ export function decodeRunnerOpenAnswer(value: unknown): RunnerOpenAnswer {
       };
     }),
   };
+}
+
+export function decodeRunnerUseRequest(value: unknown): RunnerUseRequest {
+  const use = record(value);
+  return { homeId: identifier(use.homeId), inUse: flag(use.inUse) };
 }
 
 export function decodeRunnerDoorRequest(value: unknown): RunnerDoorRequest {
@@ -460,6 +468,7 @@ export function decodeRunnerFileChangeAnswer(value: unknown): RunnerFileChangeAn
 
 export const RUNNER_CODECS: ReadonlyMap<string, OptionalRouteCodec> = new Map([
   [RUNNER_ROUTES.open, adminRoute(decodeRunnerOpenRequest, decodeRunnerOpenAnswer)],
+  [RUNNER_ROUTES.use, adminRoute(decodeRunnerUseRequest, empty)],
   [RUNNER_ROUTES.door, adminRoute(decodeRunnerDoorRequest, decodeRunnerDoorAnswer)],
   [RUNNER_ROUTES.start, adminRoute(decodeRunnerStartRequest, decodeRunnerStartAnswer)],
   [RUNNER_ROUTES.claim, adminRoute(decodeRunnerClaimRequest, decodeRunnerClaimAnswer)],

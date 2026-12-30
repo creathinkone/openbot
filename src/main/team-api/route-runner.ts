@@ -10,6 +10,7 @@ import {
   decodeRunnerRemoveFileRequest,
   decodeRunnerStartRequest,
   decodeRunnerStopRequest,
+  decodeRunnerUseRequest,
   decodeRunnerWaitsRequest,
   decodeRunnerWriteFileRequest,
   decodeRunnerWriteRequest,
@@ -129,6 +130,7 @@ export type RunnerRequestContext = Pick<TeamApiRequestContext, "json" | "method"
 };
 
 export interface RunnerDoors {
+  use(homeId: string, inUse: boolean): Promise<void>;
   open(homeId: string): Promise<RunnerDoorAnswer>;
   openTrial(homeId: string): Promise<RunnerDoorAnswer>;
 }
@@ -148,6 +150,12 @@ export async function routeRunner(
   switch (url.pathname) {
     case RUNNER_ROUTES.open:
       return json(200, await run(runner.open(decode(decodeRunnerOpenRequest, body))));
+    case RUNNER_ROUTES.use: {
+      if (!doors) throw new HttpError(400, sourceText("error.team.requestFailed"));
+      const { homeId, inUse } = decode(decodeRunnerUseRequest, body);
+      await doors.use(homeId, inUse);
+      return json(200, {});
+    }
     case RUNNER_ROUTES.door: {
       if (!doors) throw new HttpError(400, sourceText("error.team.requestFailed"));
       const { homeId, trial } = decode(decodeRunnerDoorRequest, body);

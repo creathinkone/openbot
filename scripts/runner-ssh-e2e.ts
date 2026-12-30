@@ -146,13 +146,12 @@ const noFault: (path: string) => Error | null = () => null;
 
 async function newWorld(name: string) {
   const reported: { hostKeys: string[] } = { hostKeys: [] };
-  const world = await runnerWorld(name, {
-    enabled: () => true,
+  const world: Awaited<ReturnType<typeof runnerWorld>> = await runnerWorld(name, {
+    enabled: (homeId): boolean => world.runnerStore.isUsedBy(homeId),
     role: () => "owner",
     hostKeys: () => reported.hostKeys,
   });
   const sshd = await startSshd(world.root);
-  await run(world.runnerStore.setEnabled(true));
   const link = newLink();
   const { store, computers } = await world.home(link);
   const tokens: string[] = [];
@@ -192,11 +191,6 @@ async function newWorld(name: string) {
       if (path === RUNNER_ROUTES.door) state.doorsOpened += 1;
       if (path === RUNNER_ROUTES.door && state.foreign)
         return Effect.sync(() => decoder({ port: 9, token: "f".repeat(64) }));
-      if (path === "/v1/runner/sharing/set")
-        return world.runnerStore.setEnabled(true).pipe(
-          Effect.map(() => decoder({ enabled: true })),
-          Effect.mapError(({ cause }) => new RemoteWorkflowError({ cause })),
-        );
       return computers
         .request(
           serverId,
@@ -287,6 +281,8 @@ const problemOf = async (effect: Effect.Effect<object | string | null, RunnerFai
   return cause instanceof Error ? cause.message : String(cause);
 };
 
+const connecting = (ssh: RunnerSsh, address: string) => ssh.add({ address, install: false, trust: null });
+
 async function addedTo(ssh: RunnerSsh, { install }: { install: boolean }): Promise<string> {
   const added = await run(ssh.add({ address: "vps", install, trust: null }));
   return added.state === "added" ? added.serverId : added.state;
@@ -355,20 +351,18 @@ async function addresses(): Promise<void> {
 }
 
 async function problems({ ssh, runnerStore }: World): Promise<void> {
-  const [stranger, unknown, nowhere] = await Promise.all([
-    problemOf(ssh.connect(RUNNER_ID, "stranger")),
-    problemOf(ssh.connect(RUNNER_ID, "unknown")),
-    problemOf(ssh.connect(RUNNER_ID, "root@127.0.0.1:1")),
+  const [stranger, nowhere] = await Promise.all([
+    problemOf(connecting(ssh, "stranger")),
+    problemOf(connecting(ssh, "root@127.0.0.1:1")),
   ]);
   check("a refused key has a clear problem", stranger.includes("did not accept your SSH key"), stranger);
-  check("an unknown host key has a clear problem", unknown.includes("does not know the SSH key"), unknown);
   check("a computer with no SSH has a clear problem", nowhere.includes("does not answer over SSH"), nowhere);
   check("a failed connection is not saved", ssh.list().length === 0);
   check("a failed connection leaves no door on the runner", !runnerStore.hasDoors);
 }
 
 async function overSsh({ ssh, link, state, sshd, start, gate, openGate, newRoutes, homeData }: World): Promise<void> {
-  const route = await run(ssh.connect(RUNNER_ID, "vps"));
+  const route = await run(connecting(ssh, "vps"));
   check("a server connects over SSH", route !== null && (await until(() => ssh.isUp(RUNNER_ID))));
   setLink(link, false);
   const agent = await start();
@@ -408,14 +402,14 @@ async function overSsh({ ssh, link, state, sshd, start, gate, openGate, newRoute
 
 async function fallback({ ssh, link, state, sshd, start, gate, openGate }: World): Promise<void> {
   state.storageLocked = true;
-  const locked = await run(Effect.exit(ssh.connect(RUNNER_ID, "vps")));
+  const locked = await run(Effect.exit(connecting(ssh, "vps")));
   check(
     "a locked secret storage is a problem that home can try again",
     Exit.isFailure(locked) && !Cause.hasDies(locked.cause) && Cause.pretty(locked.cause).includes("locked"),
     locked,
   );
   state.storageLocked = false;
-  await run(ssh.connect(RUNNER_ID, "vps"));
+  await run(connecting(ssh, "vps"));
   await until(() => ssh.isUp(RUNNER_ID));
   const agent = await start();
   agent.turn("m1", [{ say: "alive" }, { gate: gate("b") }, { say: "end" }]);
@@ -438,7 +432,7 @@ async function fallback({ ssh, link, state, sshd, start, gate, openGate }: World
 }
 
 async function frozen({ ssh, sshd, start, gate, openGate }: World): Promise<void> {
-  await run(ssh.connect(RUNNER_ID, "vps"));
+  await run(connecting(ssh, "vps"));
   await until(() => ssh.isUp(RUNNER_ID));
   const agent = await start();
   agent.turn("m1", [{ say: "alive" }, { gate: gate("c") }, { say: "end" }]);
@@ -451,7 +445,7 @@ async function frozen({ ssh, sshd, start, gate, openGate }: World): Promise<void
 }
 
 async function frozenRequest({ ssh, sshd, link, runnerRoot, homeRoot, service }: World): Promise<void> {
-  await run(ssh.connect(RUNNER_ID, "vps"));
+  await run(connecting(ssh, "vps"));
   await until(() => ssh.isUp(RUNNER_ID));
   setLink(link, false);
   const ada = { id: "agent-ada", workspacePath: join(homeRoot, "Agents", "agent-ada") };
@@ -475,7 +469,7 @@ async function frozenRequest({ ssh, sshd, link, runnerRoot, homeRoot, service }:
 }
 
 async function refusedSignIn({ ssh, sshd, link }: World): Promise<void> {
-  await run(ssh.connect(RUNNER_ID, "vps"));
+  await run(connecting(ssh, "vps"));
   await until(() => ssh.isUp(RUNNER_ID));
   ssh.serversChanged();
   writeFileSync(sshd.file("authorized_keys"), readFileSync(sshd.file("stranger.pub")));
@@ -505,7 +499,7 @@ async function reportedHostKey({ ssh, sshd, state, reported }: World): Promise<v
   check("a runner with an unknown host key is added with no question", added.state === "added", added);
   check("it connects over SSH", await until(() => ssh.isUp(RUNNER_ID)), ssh.list());
   check("the known hosts of the user stay as they are", readFileSync(sshd.file("empty_hosts"), "utf8") === "");
-  await run(ssh.connect(RUNNER_ID, "vps"));
+  await run(connecting(ssh, "vps"));
   await until(() => ssh.isUp(RUNNER_ID));
   const known = readFileSync(sshd.file("known_hosts"), "utf8");
   const changed = known.replace(keyIn(sshd.file("host.pub")), keyIn(sshd.file("stranger.pub")));
@@ -516,10 +510,50 @@ async function reportedHostKey({ ssh, sshd, state, reported }: World): Promise<v
   reported.hostKeys = [keyIn(sshd.file("stranger.pub"))];
   const opened = state.doorsOpened;
   await run(ssh.disconnect(RUNNER_ID));
-  const wrong = await problemOf(ssh.connect(RUNNER_ID, "vps"));
-  check("a host key that the runner does not have is refused", wrong.includes("changed"), wrong);
+  const wrong = await run(connecting(ssh, "vps"));
+  check(
+    "a host key that the runner does not have asks for trust",
+    wrong.state === "unknownHost" && wrong.changed,
+    wrong,
+  );
   check("home asked the runner for its keys", state.doorsOpened > opened);
   check("it is not saved", ssh.list().length === 0);
+}
+
+async function sharedRunner({ ssh, link, service, door, runnerStore, start, gate }: World): Promise<void> {
+  const { store } = service;
+  const isRunner = async () => (await run(service.states()))[0];
+  check("a computer of the account is no runner before it is added", (await isRunner())?.enabled === false);
+  await run(service.add(RUNNER_ID));
+  await door.use("home-b", true);
+  const added = await isRunner();
+  check(
+    "adding a computer turns it into a runner, with no SSH",
+    added?.enabled === true && added.added === true,
+    added,
+  );
+  const agent = await start();
+  agent.turn("m1", [{ say: "alive" }, { gate: gate("never") }]);
+  await agent.lines.until("alive");
+  await run(runnerStore.setUsedBy(store.homeId, false));
+  service.runnerChanged(RUNNER_ID);
+  await isRunner();
+  check("an added computer becomes a runner again by itself", await until(() => runnerStore.isUsedBy(store.homeId)));
+  const ended = new Promise((done) => agent.child.once("close", done));
+  await run(store.removeComputer(RUNNER_ID));
+  await run(service.use(RUNNER_ID, false));
+  check(
+    "removing it ends the work of this home there",
+    (await Promise.race([ended.then(() => true), wait(8_000)])) === true,
+  );
+  check("another home keeps its runner", runnerStore.isUsedBy("home-b") && !runnerStore.isUsedBy(store.homeId));
+  await run(service.add(RUNNER_ID));
+  setLink(link, false);
+  await run(store.removeComputer(RUNNER_ID));
+  check("a computer that is offline can be removed", store.isAdded(RUNNER_ID) === false && ssh.list().length === 0);
+  setLink(link, true);
+  await isRunner();
+  check("it stops being a runner when it is back", await until(() => !runnerStore.isUsedBy(store.homeId)));
 }
 
 async function newHostKey({ ssh, sshd }: World): Promise<void> {
@@ -540,7 +574,7 @@ async function newHostKey({ ssh, sshd }: World): Promise<void> {
 }
 
 async function backOnline({ ssh, sshd, link }: World): Promise<void> {
-  await run(ssh.connect(RUNNER_ID, "vps"));
+  await run(connecting(ssh, "vps"));
   await until(() => ssh.isUp(RUNNER_ID));
   ssh.serversChanged();
   setLink(link, false);
@@ -609,7 +643,7 @@ const failureOf = (child: Awaited<ReturnType<World["start"]>>["child"]): Promise
   ]);
 
 async function takenPort({ ssh, link, door, runnerStore, host, start, gate, openGate }: World): Promise<void> {
-  await run(ssh.connect(RUNNER_ID, "vps"));
+  await run(connecting(ssh, "vps"));
   await until(() => ssh.isUp(RUNNER_ID));
   setLink(link, false);
   const agent = await start();
@@ -639,7 +673,18 @@ async function takenPort({ ssh, link, door, runnerStore, host, start, gate, open
   again.close();
 }
 
-async function badAnswers({ ssh, link, state, door, runnerStore, start, gate, openGate }: World): Promise<void> {
+async function badAnswers({
+  ssh,
+  link,
+  state,
+  door,
+  runnerStore,
+  start,
+  gate,
+  openGate,
+  service,
+}: World): Promise<void> {
+  await run(service.add(RUNNER_ID));
   const failsAt = (path: string, error: Error) => {
     state.fault = (asked) => (asked === path ? error : null);
   };
@@ -668,7 +713,7 @@ async function badAnswers({ ssh, link, state, door, runnerStore, start, gate, op
   await agent.lines.until("after the gap");
   check("a fault of the connection does not end the run", agent.child.signalCode === null);
 
-  await run(ssh.connect(RUNNER_ID, "vps"));
+  await run(connecting(ssh, "vps"));
   await until(() => ssh.isUp(RUNNER_ID));
   setLink(link, false);
   const overSshAgent = await start();
@@ -693,7 +738,7 @@ async function badAnswers({ ssh, link, state, door, runnerStore, start, gate, op
 }
 
 async function doors({ ssh, link, state, door, runnerStore, host, service }: World): Promise<void> {
-  await run(ssh.connect(RUNNER_ID, "vps"));
+  await run(connecting(ssh, "vps"));
   await until(() => ssh.isUp(RUNNER_ID));
   const port = runnerStore.doorPort ?? 0;
   const ask = (headers: Record<string, string>) =>
@@ -766,6 +811,7 @@ async function doors({ ssh, link, state, door, runnerStore, host, service }: Wor
 
   let owner = "owner";
   const sold = new RunnerDoor({ host, store: runnerStore, ownerId: () => owner, hostKeys: async () => [] });
+  await sold.use("home-1", true);
   const { port: soldPort, token } = await sold.open("home-1");
   const sayHello = () => fetch(`http://127.0.0.1:${soldPort}/hello?home=home-1&nonce=${NONCE}`);
   const hello = () => sayHello().then(({ status }) => status);
@@ -800,36 +846,35 @@ async function doors({ ssh, link, state, door, runnerStore, host, service }: Wor
   owner = "somebody else";
   check("a door ends when the server has another owner", (await hello()) === 401);
   owner = "owner";
-  await run(runnerStore.setEnabled(false));
-  check("a door ends when the runner is off", (await hello()) === 401);
+  await run(runnerStore.setUsedBy("home-1", false));
+  check("a door ends when its home removes the runner", (await hello()) === 401);
   sold.close();
   setLink(link, false);
 }
 
-async function existingServer({ ssh, sshd, state, runnerStore }: World): Promise<void> {
-  await run(runnerStore.setEnabled(false));
+async function existingServer({ ssh, sshd, state, runnerStore, service }: World): Promise<void> {
+  const { homeId } = service.store;
   writeFileSync(sshd.file("probe"), "linux none none no");
-  const off = await problemOf(ssh.connect(RUNNER_ID, "vps"));
-  check("a runner that is off opens no door", off.length > 0 && !runnerStore.hasDoors, off);
+  check("a server is not used by a home at first", !runnerStore.isUsedBy(homeId) && !runnerStore.hasDoors);
   check("a server that the probe does not see is found first", (await addedTo(ssh, { install: false })) === RUNNER_ID);
   check("it is not installed again and needs no sudo", state.claims === 0 && !existsSync(sshd.file("installed")));
-  check("the runner turns on for it", runnerStore.enabled && (await until(() => ssh.isUp(RUNNER_ID))));
-  await run(runnerStore.setEnabled(false));
+  check("the home uses it", runnerStore.isUsedBy(homeId) && (await until(() => ssh.isUp(RUNNER_ID))));
+  await run(runnerStore.setUsedBy(homeId, false));
   ssh.wake();
   await wait(1_500);
-  check("no new door opens after the runner turns off", !runnerStore.hasDoors);
+  check("no new door opens after the home removed it", !runnerStore.hasDoors);
 }
 
 async function slowComputer({ ssh, sshd }: World): Promise<void> {
   sshd.delay.seconds = 7;
   const at = Date.now();
-  const problem = await problemOf(ssh.connect(RUNNER_ID, "vps"));
+  const problem = await problemOf(connecting(ssh, "vps"));
   check("a computer that answers slowly connects", problem === "" && Date.now() - at > 6_500, problem);
 }
 
 async function changes({ ssh, sshd, link }: World): Promise<void> {
   const noise = setInterval(() => ssh.serversChanged(), 1);
-  for (let round = 0; round < 4; round += 1) await run(ssh.connect(RUNNER_ID, "vps"));
+  for (let round = 0; round < 4; round += 1) await run(connecting(ssh, "vps"));
   clearInterval(noise);
   await until(() => ssh.isUp(RUNNER_ID));
   check("a changed connection leaves one SSH process", await until(() => sshd.children.size === 1), sshd.children.size);
@@ -913,6 +958,7 @@ const scenarios = {
   refusedSignIn,
   reportedHostKey,
   newHostKey,
+  sharedRunner,
   doors,
   takenPort,
   badAnswers,

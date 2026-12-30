@@ -947,10 +947,6 @@ export const messages = {
   "server.computer.approve.allow": "許可",
   "server.computer.approve.always": "共有をオフにするまでこのエージェントを許可",
   "server.settings.computerName": "コンピュータ名",
-  "server.settings.runnerTitle": "ランナー",
-  "server.settings.runner": "ランナーとして使う",
-  "server.settings.runnerDescription":
-    "ほかのコンピュータのエージェントをこのコンピュータで実行できます。エージェントはこのコンピュータのファイルと AI のサインインを使います。",
   "server.settings.computerNameDescription":
     "エージェントはこのコンピュータをこの名前で呼びます。共有しているすべてのサーバーで同じ名前が表示されます。空にするとシステム名を使います。",
   "server.install.sshAddress": "SSH アドレス",
@@ -963,13 +959,9 @@ export const messages = {
   "server.install.sshInstalling": "OpenBot をインストール中…",
   "server.install.sshWaiting": "サーバーの接続を待っています…",
   "server.install.sshConnecting": "SSH で接続中…",
-  "server.settings.runnerSsh": "SSH 接続",
-  "server.settings.runnerSshDescription":
-    "通常の方法で接続できないときも、エージェントは SSH でこのコンピュータに接続します。",
   "server.settings.runnerSshConnected": "{address} に接続済み",
   "server.settings.runnerSshConnecting": "{address} に接続中…",
   "server.settings.runnerSshConnect": "接続",
-  "server.settings.runnerSshRemove": "削除",
   "server.settings.sharingTitle": "共有",
   "server.settings.sharingDescription": "ほかのコンピュータでエージェントを実行します。",
   "server.settings.sharingExperimental":
@@ -977,7 +969,6 @@ export const messages = {
   "server.settings.sharingAddComputer": "コンピュータを追加",
   "server.settings.sharingHosts": "SSH 設定から",
   "server.settings.sharingComputers": "あなたのコンピュータ",
-  "server.settings.sharingAdd": "SSH で接続",
   "server.settings.sharingHost": "IP アドレスまたは SSH 名",
   "server.settings.sharingPort": "ポート",
   "server.settings.sharingUser": "ユーザー名",

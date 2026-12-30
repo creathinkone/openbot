@@ -2335,8 +2335,7 @@ export class TeamApiServer {
       if ((await routeClientBrowser(context, this.#options.clientBrowser)) === "handled") return;
       if ((await routeClientComputer(context, this.#options.clientComputer)) === "handled") return;
       if ((await routeRunner(context, this.#options.runner, this.#options.runnerDoors)) === "handled") return;
-      const runnerRoutes = { choices: this.#options.runnerChoices, sharing: this.#options.runnerSharing };
-      if ((await routeRunnerChoices(context, runnerRoutes)) === "handled") return;
+      if ((await routeRunnerChoices(context, this.#options.runnerChoices)) === "handled") return;
       if ((await routeRoutineFlows(context, this.#options.routineFlows, this.#options.agents, hidden)) === "handled")
         return;
       if ((await routeWorkflows(context, this.#options.workflows, this.#options.agents, hidden)) === "handled") return;

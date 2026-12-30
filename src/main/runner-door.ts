@@ -4,6 +4,7 @@ import { isString } from "@openbot/contracts/runtime-values";
 import { RUNNER_CODECS, type RunnerDoorAnswer } from "@openbot/contracts/team-protocol/runner-v1";
 import { sourceText } from "@openbot/i18n/source";
 import { createOpenBotLogger, toLogValue } from "@openbot/logging";
+import { Effect } from "effect";
 import { runCauseEffect } from "../backend/effect-boundary";
 import type { RunnerHost } from "../backend/runners/runner-process-host";
 import type { RunnerStore } from "../backend/runners/runner-store";
@@ -98,10 +99,15 @@ export class RunnerDoor implements RunnerDoors {
     if (this.#options.store.hasDoors) await this.#listen();
   }
 
+  async use(homeId: string, inUse: boolean): Promise<void> {
+    await runCauseEffect(this.#options.store.setUsedBy(homeId, inUse));
+    if (!inUse) await Effect.runPromise(this.#options.host.endHome(homeId));
+  }
+
   async open(homeId: string): Promise<RunnerDoorAnswer> {
     const ownerId = this.#options.ownerId();
     if (ownerId === null) throw new HttpError(403, sourceText("error.runner.ownerOnly"));
-    if (!this.#options.store.enabled) throw new HttpError(409, sourceText("error.runner.off"));
+    if (!this.#options.store.isUsedBy(homeId)) throw new HttpError(409, sourceText("error.runner.off"));
     const port = await this.#listen();
     const token = newToken();
     await runCauseEffect(this.#options.store.setDoor(homeId, { key: runnerDoorKey(token), ownerId }));

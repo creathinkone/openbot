@@ -3,7 +3,6 @@ import {
   type OpenBotDesktopApi,
   type RunnerConnection,
   type RunnerLook,
-  type RunnerSharing,
   type RunnerSshAdded,
   type RunnerSshHost,
   type RunnerSshProgress,
@@ -12,7 +11,6 @@ import {
   type RunnerSummary,
   type SaveRunnerLookInput,
 } from "@openbot/contracts/ipc";
-import { RUNNER_CAPABILITY } from "@openbot/contracts/team-protocol/runner-v1";
 import type { AppTextKey } from "@openbot/i18n";
 import {
   Alert,
@@ -38,7 +36,6 @@ import {
   Plus,
   Server,
   SettingsSection,
-  Switch,
   Text,
   X,
 } from "@openbot/ui";
@@ -50,7 +47,6 @@ import { useText } from "@openbot/ui/text";
 import type { JSX } from "@solidjs/web";
 import { createEffect, createStore, For, onCleanup, Show, untrack } from "solid-js";
 import { actionToast } from "../../action-toast";
-import { serverSupportsCapability } from "./server-capabilities";
 import type { ServerSettingsSectionHost } from "./server-settings-section";
 
 const READ_AGAIN_MS = 500;
@@ -60,17 +56,13 @@ export type ServerRunnerCalls = Pick<
   | "add"
   | "addOverSsh"
   | "cancelAddOverSsh"
-  | "connectSsh"
-  | "disconnectSsh"
   | "retrySsh"
-  | "getSharing"
   | "list"
   | "looks"
   | "onChanged"
   | "onSshProgress"
   | "remove"
   | "saveLook"
-  | "setSharing"
   | "sshHosts"
   | "sshRoutes"
 >;
@@ -91,7 +83,6 @@ const CONNECTION_TEXT: Readonly<Record<RunnerConnection, AppTextKey>> = {
 };
 
 interface SharingState {
-  sharing: RunnerSharing | null;
   routes: RunnerSshRoute[];
   computers: RunnerSummary[];
   looks: RunnerLook[];
@@ -108,7 +99,6 @@ interface SharingState {
 }
 
 const newState = (): SharingState => ({
-  sharing: null,
   routes: [],
   computers: [],
   looks: [],
@@ -162,15 +152,12 @@ export function createServerSharingSection(
   let request = 0;
   let trusted: string | null = null;
 
-  const available = () =>
-    Boolean(props.runner) && (local() || serverSupportsCapability(props.server, RUNNER_CAPABILITY));
-  const isOtherComputer = () => props.server.kind === "remote" && props.server.thisComputer !== true;
-  const serverRoute = () => state.routes.find((route) => route.serverId === props.server.id);
+  const available = () => Boolean(props.runner) && local();
 
   function cancel(): void {
     request += 1;
     if (untrack(() => state.progress) === null) return;
-    if (untrack(local)) void untrack(() => props.runner)?.cancelAddOverSsh();
+    void untrack(() => props.runner)?.cancelAddOverSsh();
     setState((draft) => {
       draft.progress = null;
     });
@@ -192,26 +179,16 @@ export function createServerSharingSection(
       let readTimer: number | undefined;
       const read = () => {
         readTimer = undefined;
-        void calls.getSharing(serverId).then(
-          (sharing) => {
+        void calls.looks(serverId).then(
+          (looks) => {
             if (!current) return;
             setState((draft) => {
-              draft.sharing = sharing;
+              draft.looks = looks;
             });
           },
           () => undefined,
         );
-        if (untrack(local))
-          void calls.looks(serverId).then(
-            (looks) => {
-              if (!current) return;
-              setState((draft) => {
-                draft.looks = looks;
-              });
-            },
-            () => undefined,
-          );
-        void Promise.all([calls.sshRoutes(), untrack(local) ? calls.list(serverId) : []]).then(
+        void Promise.all([calls.sshRoutes(), calls.list(serverId)]).then(
           ([routes, computers]) => {
             if (!current) return;
             setState((draft) => {
@@ -234,35 +211,11 @@ export function createServerSharingSection(
     },
   );
 
-  function saveSharing(enabled: boolean): void {
-    const calls = props.runner;
-    const serverId = props.server.id;
-    if (!calls) return;
-    void run("runner", async () => {
-      const saved = await calls.setSharing({ enabled }, serverId);
-      if (serverId !== props.server.id) return;
-      setState((draft) => {
-        draft.sharing = saved;
-      });
-    });
-  }
-
   async function saveLook(look: SaveRunnerLookInput): Promise<void> {
     const looks = await props.runner?.saveLook(look);
     if (!looks) return;
     setState((draft) => {
       draft.looks = looks;
-    });
-  }
-
-  function disconnect(serverId: string): void {
-    const calls = props.runner;
-    if (!calls) return;
-    void run("runner-ssh", async () => {
-      await calls.disconnectSsh(serverId);
-      setState((draft) => {
-        draft.routes = draft.routes.filter((route) => route.serverId !== serverId);
-      });
     });
   }
 
@@ -287,27 +240,24 @@ export function createServerSharingSection(
     const calls = props.runner;
     const serverId = props.server.id;
     if (!calls || state.progress !== null) return;
-    const adds = local();
     trusted = trust;
     const current = ++request;
     setState((draft) => {
       draft.problem = null;
       draft.missing = null;
-      draft.progress = { stage: adds ? "checking" : "connecting", detail: null };
+      draft.progress = { stage: "checking", detail: null };
     });
     const stop = calls.onSshProgress((progress) => {
-      if (current !== request || !adds) return;
+      if (current !== request) return;
       setState((draft) => {
         draft.progress = progress;
       });
     });
     try {
-      const added: RunnerSshAdded = adds
-        ? await calls.addOverSsh({ address, install, trust })
-        : { state: "added", serverId: (await calls.connectSsh({ serverId, address })).serverId };
+      const added = await calls.addOverSsh({ address, install, trust });
       if (current !== request) return;
       const routes = await calls.sshRoutes();
-      const computers = adds ? await calls.list(serverId) : [];
+      const computers = await calls.list(serverId);
       if (current !== request) return;
       setState((draft) => {
         draft.progress = null;
@@ -317,9 +267,7 @@ export function createServerSharingSection(
         draft.missing = added.state === "added" ? null : { ...added, address };
       });
       if (added.state === "added")
-        actionToast.success(
-          t("server.settings.sharingAdded", { name: adds ? nameOf(added.serverId) : props.server.name }),
-        );
+        actionToast.success(t("server.settings.sharingAdded", { name: nameOf(added.serverId) }));
     } catch (error) {
       if (current !== request) return;
       setState((draft) => {
@@ -367,7 +315,6 @@ export function createServerSharingSection(
 
   function accountComputers(): RunnerSummary[] {
     const typed = state.host.trim().toLocaleLowerCase();
-    if (!local()) return [];
     return state.computers.filter(
       ({ added, online, supported, name }) => !added && online && supported && name.toLocaleLowerCase().includes(typed),
     );
@@ -583,7 +530,7 @@ export function createServerSharingSection(
   function SshDialog() {
     let hostInput: HTMLInputElement | undefined;
     const working = () => state.progress !== null;
-    const title = () => t(local() ? "server.settings.sharingAddComputer" : "server.settings.sharingAdd");
+    const title = () => t("server.settings.sharingAddComputer");
     const stage = () => t(STAGE_TEXT[state.progress?.stage ?? "checking"]);
     const missingText = (missing: MissingOpenBot) => {
       const { address } = missing;
@@ -644,7 +591,7 @@ export function createServerSharingSection(
                     {title()}
                   </Heading>
                   <Text tone="secondary" variant="caption">
-                    {t(local() ? "server.settings.sharingSshHint" : "server.settings.runnerSshDescription")}
+                    {t("server.settings.sharingSshHint")}
                   </Text>
                 </div>
                 <IconButton
@@ -772,72 +719,7 @@ export function createServerSharingSection(
             <AlertDescription>{t("server.settings.sharingExperimental")}</AlertDescription>
           </AlertContent>
         </Alert>
-        <Show when={local()}>
-          <Computers />
-        </Show>
-        <Show when={isOtherComputer() && !serverRoute()}>
-          <SettingsSection title={t("server.settings.runnerSsh")}>
-            <ItemGroup class="settings-modal-card">
-              <Item>
-                <ItemContent>
-                  <ItemDescription>{t("server.settings.runnerSshDescription")}</ItemDescription>
-                </ItemContent>
-                <ItemActions>
-                  <Button variant="secondary" size="sm" onClick={openDialog}>
-                    {t("server.settings.runnerSshConnect")}
-                  </Button>
-                </ItemActions>
-              </Item>
-            </ItemGroup>
-          </SettingsSection>
-        </Show>
-        <Show when={isOtherComputer() && serverRoute()}>
-          {(route) => (
-            <SettingsSection title={t("server.settings.runnerSsh")}>
-              <ItemGroup class="settings-modal-card">
-                <Item>
-                  <ItemContent>
-                    <ItemTitle>{route().address}</ItemTitle>
-                    <ItemDescription>{routeStatus(route())}</ItemDescription>
-                  </ItemContent>
-                  <ItemActions>
-                    <RetrySsh route={route()} />
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      disabled={Boolean(busy())}
-                      onClick={() => disconnect(route().serverId)}
-                    >
-                      {t("server.settings.runnerSshRemove")}
-                    </Button>
-                  </ItemActions>
-                </Item>
-              </ItemGroup>
-            </SettingsSection>
-          )}
-        </Show>
-        <Show when={state.sharing}>
-          {(sharing) => (
-            <SettingsSection title={t("server.settings.runnerTitle")}>
-              <ItemGroup class="settings-modal-card">
-                <Item>
-                  <ItemContent>
-                    <ItemTitle id="server-settings-runner-label">{t("server.settings.runner")}</ItemTitle>
-                    <ItemDescription>{t("server.settings.runnerDescription")}</ItemDescription>
-                  </ItemContent>
-                  <ItemActions>
-                    <Switch
-                      checked={sharing().enabled}
-                      disabled={Boolean(busy())}
-                      onChange={saveSharing}
-                      aria-labelledby="server-settings-runner-label"
-                    />
-                  </ItemActions>
-                </Item>
-              </ItemGroup>
-            </SettingsSection>
-          )}
-        </Show>
+        <Computers />
         <SshDialog />
         <RemoveDialog />
       </>

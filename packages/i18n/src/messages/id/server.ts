@@ -1102,10 +1102,6 @@ export const messages = {
   "server.computer.approve.allow": "Izinkan",
   "server.computer.approve.always": "Izinkan agen ini hingga Anda menonaktifkan berbagi",
   "server.settings.computerName": "Nama komputer",
-  "server.settings.runnerTitle": "Runner",
-  "server.settings.runner": "Gunakan sebagai runner",
-  "server.settings.runnerDescription":
-    "Komputer Anda yang lain dapat menjalankan agennya di komputer ini. Agen memakai file dan akun AI komputer ini.",
   "server.settings.computerNameDescription":
     "Agen menggunakan nama ini untuk komputer ini. Semua server yang Anda izinkan mengakses komputer ini melihat nama yang sama. Kosongkan untuk menggunakan nama sistem.",
   "server.install.sshAddress": "Alamat SSH",
@@ -1118,13 +1114,9 @@ export const messages = {
   "server.install.sshInstalling": "Memasang OpenBot…",
   "server.install.sshWaiting": "Menunggu server terhubung…",
   "server.install.sshConnecting": "Menghubungkan lewat SSH…",
-  "server.settings.runnerSsh": "Koneksi SSH",
-  "server.settings.runnerSshDescription":
-    "Agen menjangkau komputer ini lewat SSH, juga saat OpenBot tidak dapat terhubung dengan cara biasa.",
   "server.settings.runnerSshConnected": "Terhubung ke {address}",
   "server.settings.runnerSshConnecting": "Menghubungkan ke {address}…",
   "server.settings.runnerSshConnect": "Hubungkan",
-  "server.settings.runnerSshRemove": "Hapus",
   "server.settings.sharingTitle": "Berbagi",
   "server.settings.sharingDescription": "Jalankan agen di komputer Anda yang lain.",
   "server.settings.sharingExperimental":
@@ -1132,7 +1124,6 @@ export const messages = {
   "server.settings.sharingAddComputer": "Tambah komputer",
   "server.settings.sharingHosts": "Dari pengaturan SSH Anda",
   "server.settings.sharingComputers": "Komputer Anda",
-  "server.settings.sharingAdd": "Hubungkan lewat SSH",
   "server.settings.sharingHost": "Alamat IP atau nama SSH",
   "server.settings.sharingPort": "Port",
   "server.settings.sharingUser": "Nama pengguna",

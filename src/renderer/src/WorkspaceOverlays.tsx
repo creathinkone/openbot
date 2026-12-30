@@ -1210,7 +1210,7 @@ function ServerSettings() {
                 }
               : undefined
           }
-          runner={server().kind === "local" || server().role === "owner" ? window.openbot.runners : undefined}
+          runner={server().kind === "local" ? window.openbot.runners : undefined}
           vault={vault()}
           crm={desktopCrmHost(server().id)}
           email={desktopEmailHost(server().id)}

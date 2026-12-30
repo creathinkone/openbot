@@ -9,7 +9,6 @@ import {
   type RunnerConnection,
   type RunnerLook,
   type RunnerPicture,
-  type RunnerSharing,
   type RunnerSummary,
   type SaveRunnerLookInput,
 } from "../ipc-runners";
@@ -22,11 +21,6 @@ export const RUNNER_CHOICES_ROUTES = {
   read: "/v1/runners/chat",
   choose: "/v1/runners/choose",
   looks: "/v1/runners/looks",
-} as const;
-
-export const RUNNER_SHARING_ROUTES = {
-  read: "/v1/runner/sharing",
-  set: "/v1/runner/sharing/set",
 } as const;
 
 const MAXIMUM_RUNNERS = 500;
@@ -146,15 +140,9 @@ export function decodeChatRunnerReply(value: unknown): { chat: ChatRunner | null
   return isDynamicRecord(value) ? { chat: nullable(value.chat, decodeChatRunner) } : invalid();
 }
 
-export function decodeRunnerSharing(value: unknown): RunnerSharing {
-  return isDynamicRecord(value) ? { enabled: flag(value.enabled) } : invalid();
-}
-
 export const RUNNER_CHOICES_CODECS: ReadonlyMap<string, OptionalRouteCodec> = new Map([
   [RUNNER_CHOICES_ROUTES.list, adminRoute(empty, decodeRunnerList)],
   [RUNNER_CHOICES_ROUTES.read, adminRoute(decodeRunnerChat, decodeChatRunnerReply)],
   [RUNNER_CHOICES_ROUTES.choose, adminRoute(decodeChooseRunner, decodeChatRunner)],
   [RUNNER_CHOICES_ROUTES.looks, adminRoute(empty, decodeRunnerLooks)],
-  [RUNNER_SHARING_ROUTES.read, adminRoute(empty, decodeRunnerSharing)],
-  [RUNNER_SHARING_ROUTES.set, adminRoute(decodeRunnerSharing, decodeRunnerSharing)],
 ]);

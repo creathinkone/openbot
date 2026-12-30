@@ -1033,10 +1033,6 @@ export const messages = {
   "server.computer.approve.allow": "אישור",
   "server.computer.approve.always": "לאשר את הסוכן הזה עד לכיבוי השיתוף",
   "server.settings.computerName": "שם המחשב",
-  "server.settings.runnerTitle": "Runner",
-  "server.settings.runner": "שימוש כ-runner",
-  "server.settings.runnerDescription":
-    "המחשבים האחרים שלך יכולים להריץ את הסוכנים שלהם על המחשב הזה. הסוכנים משתמשים בקבצים ובחשבונות ה-AI של המחשב הזה.",
   "server.settings.computerNameDescription":
     "הסוכנים משתמשים בשם הזה עבור המחשב הזה. כל השרתים שמשתפים איתם את המחשב רואים את אותו השם. אפשר להשאיר ריק כדי להשתמש בשם המערכת.",
   "server.install.sshAddress": "כתובת SSH",
@@ -1048,13 +1044,9 @@ export const messages = {
   "server.install.sshInstalling": "מתקין את OpenBot…",
   "server.install.sshWaiting": "ממתין לחיבור השרת…",
   "server.install.sshConnecting": "מתחבר דרך SSH…",
-  "server.settings.runnerSsh": "חיבור SSH",
-  "server.settings.runnerSshDescription":
-    "הסוכנים מגיעים למחשב הזה דרך SSH, גם כש-OpenBot לא מצליח להתחבר אליו בדרך הרגילה.",
   "server.settings.runnerSshConnected": "מחובר אל {address}",
   "server.settings.runnerSshConnecting": "מתחבר אל {address}…",
   "server.settings.runnerSshConnect": "חיבור",
-  "server.settings.runnerSshRemove": "הסרה",
   "server.settings.sharingTitle": "שיתוף",
   "server.settings.sharingDescription": "הרץ סוכנים על המחשבים האחרים שלך.",
   "server.settings.sharingExperimental":
@@ -1062,7 +1054,6 @@ export const messages = {
   "server.settings.sharingAddComputer": "הוספת מחשב",
   "server.settings.sharingHosts": "מהגדרות ה-SSH שלך",
   "server.settings.sharingComputers": "המחשבים שלך",
-  "server.settings.sharingAdd": "חיבור דרך SSH",
   "server.settings.sharingHost": "כתובת IP או שם SSH",
   "server.settings.sharingPort": "יציאה",
   "server.settings.sharingUser": "שם משתמש",

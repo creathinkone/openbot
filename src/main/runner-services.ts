@@ -20,13 +20,11 @@ import {
   RunnerRefused,
   toRunnerFailure,
 } from "../backend/runners/runner-failure";
-import type { RunnerHost } from "../backend/runners/runner-process-host";
 import type { RunnerComputer, RunnerComputers, RunnerService } from "../backend/runners/runner-service";
-import type { RunnerStore } from "../backend/runners/runner-store";
 import { RemoteAnswerInvalid, RemoteProtocolError, RemoteRequestError } from "./remote-server-errors";
 import type { RemoteServerManager } from "./remote-server-manager";
 import type { RunnerSsh, RunnerSshOptions } from "./runner-ssh/runner-ssh";
-import type { TeamApiRunnerChoices, TeamApiRunnerSharing } from "./team-api/route-runner-choices";
+import type { TeamApiRunnerChoices } from "./team-api/route-runner-choices";
 
 function mayRun(server: ServerSummary): boolean {
   return server.kind === "remote" && server.role === "owner" && server.thisComputer !== true && server.hidden !== true;
@@ -158,6 +156,7 @@ export interface RunnerChoices extends TeamApiRunnerChoices {
   saveLook(look: SaveRunnerLookInput): Promise<RunnerLook[]>;
   add(runnerId: string): Promise<void>;
   remove(runnerId: string): Promise<void>;
+  release(runnerId: string): Promise<void>;
 }
 
 export function createRunnerChoices({ runners, agents }: RunnerChoicesOptions): RunnerChoices {
@@ -188,23 +187,12 @@ export function createRunnerChoices({ runners, agents }: RunnerChoicesOptions): 
       return read(input);
     },
     looks: () => runners.looks(),
-    add: (runnerId) => runCauseEffect(runners.store.addComputer(runnerId)),
+    add: (runnerId) => runCauseEffect(runners.add(runnerId)),
+    release: (runnerId) => runCauseEffect(runners.use(runnerId, false).pipe(Effect.ignore)),
     remove: (runnerId) => runCauseEffect(runners.remove(runnerId)),
     saveLook: async (look) => {
       await runCauseEffect(runners.store.setLook(look));
       return runners.looks();
-    },
-  };
-}
-
-export function createRunnerSharing({ store, host }: { store: RunnerStore; host: RunnerHost }): TeamApiRunnerSharing {
-  const read = () => ({ enabled: store.enabled });
-  return {
-    read,
-    set: async ({ enabled }) => {
-      await runCauseEffect(store.setEnabled(enabled));
-      if (!enabled) await Effect.runPromise(host.endAll());
-      return read();
     },
   };
 }

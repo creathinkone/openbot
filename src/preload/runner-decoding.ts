@@ -2,7 +2,6 @@ import {
   type ChatRunner,
   RUNNER_SSH_STAGES,
   type RunnerLook,
-  type RunnerSharing,
   type RunnerSshAdded,
   type RunnerSshHost,
   type RunnerSshProgress,
@@ -46,20 +45,11 @@ export function decodeRunnerLookList(value: unknown): RunnerLook[] {
   return decodeRunnerLooks({ looks: value }).looks;
 }
 
-export function decodeRunnerSharing(value: unknown): RunnerSharing | null {
-  if (value === null) return null;
-  return isDynamicRecord(value) && isBoolean(value.enabled) ? { enabled: value.enabled } : invalid();
-}
-
 export function decodeChosenRunner(value: unknown): ChatRunner {
   return decodeChatRunner(value) ?? invalid();
 }
 
-export function decodeSavedRunnerSharing(value: unknown): RunnerSharing {
-  return decodeRunnerSharing(value) ?? invalid();
-}
-
-export function decodeRunnerSshRoute(value: unknown): RunnerSshRoute {
+function decodeRunnerSshRoute(value: unknown): RunnerSshRoute {
   if (
     !isDynamicRecord(value) ||
     !isString(value.serverId) ||

@@ -972,10 +972,6 @@ export const messages = {
   "server.computer.approve.allow": "Autoriser",
   "server.computer.approve.always": "Autoriser cet agent jusqu’à l’arrêt du partage",
   "server.settings.computerName": "Nom de l’ordinateur",
-  "server.settings.runnerTitle": "Runner",
-  "server.settings.runner": "Utiliser comme runner",
-  "server.settings.runnerDescription":
-    "Vos autres ordinateurs peuvent exécuter leurs agents sur celui-ci. Les agents utilisent les fichiers et les comptes d’IA de cet ordinateur.",
   "server.settings.computerNameDescription":
     "Les agents utilisent ce nom pour cet ordinateur. Tous les serveurs avec lesquels vous le partagez voient le même nom. Laissez le champ vide pour utiliser le nom du système.",
   "server.install.sshAddress": "Adresse SSH",
@@ -988,13 +984,9 @@ export const messages = {
   "server.install.sshInstalling": "Installation d’OpenBot…",
   "server.install.sshWaiting": "En attente de la connexion du serveur…",
   "server.install.sshConnecting": "Connexion via SSH…",
-  "server.settings.runnerSsh": "Connexion SSH",
-  "server.settings.runnerSshDescription":
-    "Les agents accèdent à cet ordinateur via SSH, même quand OpenBot ne peut pas s’y connecter comme d’habitude.",
   "server.settings.runnerSshConnected": "Connecté à {address}",
   "server.settings.runnerSshConnecting": "Connexion à {address}…",
   "server.settings.runnerSshConnect": "Connecter",
-  "server.settings.runnerSshRemove": "Supprimer",
   "server.settings.sharingTitle": "Partage",
   "server.settings.sharingDescription": "Exécutez des agents sur vos autres ordinateurs.",
   "server.settings.sharingExperimental":
@@ -1002,7 +994,6 @@ export const messages = {
   "server.settings.sharingAddComputer": "Ajouter un ordinateur",
   "server.settings.sharingHosts": "Depuis vos réglages SSH",
   "server.settings.sharingComputers": "Vos ordinateurs",
-  "server.settings.sharingAdd": "Connexion via SSH",
   "server.settings.sharingHost": "Adresse IP ou nom SSH",
   "server.settings.sharingPort": "Port",
   "server.settings.sharingUser": "Utilisateur",

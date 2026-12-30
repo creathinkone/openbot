@@ -1563,7 +1563,7 @@ async function idleWhenSignedOut(): Promise<void> {
 
 async function runnerEndsWhileAway(provider: "codex" | "claude"): Promise<void> {
   const world = await newWorld(`agents-away-${provider}`, undefined, {}, provider);
-  const { link, agents, close } = await world.openHome();
+  const { link, runners, agents, close } = await world.openHome();
   const agent = await createAgent(agents, "Ada");
   await choose(agents, agent.id, null, RUNNER_ID);
   await send(agents, agent.id, "STEP:first");
@@ -1585,7 +1585,7 @@ async function runnerEndsWhileAway(provider: "codex" | "claude"): Promise<void> 
   await waitForIdle(agents, agent.id);
   check(`${provider}: an idle process that ended while home was away shows no error`, errors.length === 0, errors);
   const readsBefore = reads;
-  await runCauseEffect(world.currentHost().endAll());
+  await runCauseEffect(world.currentHost().endHome(runners.store.homeId));
   if (provider === "codex") await waitFor("home to hear about the end", () => reads > readsBefore);
   await until(() => errors.length > 0, 500);
   await send(agents, agent.id, "STEP:third");
@@ -1847,16 +1847,13 @@ async function ownerOnlyChoices(): Promise<void> {
         },
       },
       {
-        choices: {
-          list: () => Promise.resolve([]),
-          looks: () => [],
-          read: () => {
-            asked.push(role);
-            return chat;
-          },
-          choose: () => Promise.reject(new Error("Not asked.")),
+        list: () => Promise.resolve([]),
+        looks: () => [],
+        read: () => {
+          asked.push(role);
+          return chat;
         },
-        sharing: undefined,
+        choose: () => Promise.reject(new Error("Not asked.")),
       },
     ).catch((error: unknown) => json(response, error instanceof HttpError ? error.status : 500, {}));
   });

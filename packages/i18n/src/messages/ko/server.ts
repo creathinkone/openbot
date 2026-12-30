@@ -967,10 +967,6 @@ export const messages = {
   "server.computer.approve.allow": "허용",
   "server.computer.approve.always": "공유를 끌 때까지 이 에이전트 허용",
   "server.settings.computerName": "컴퓨터 이름",
-  "server.settings.runnerTitle": "러너",
-  "server.settings.runner": "러너로 사용",
-  "server.settings.runnerDescription":
-    "다른 컴퓨터의 에이전트를 이 컴퓨터에서 실행할 수 있습니다. 에이전트는 이 컴퓨터의 파일과 AI 로그인을 사용합니다.",
   "server.settings.computerNameDescription":
     "에이전트가 이 컴퓨터를 이 이름으로 불러요. 공유하는 모든 서버에 같은 이름이 보여요. 비워 두면 시스템 이름을 사용해요.",
   "server.install.sshAddress": "SSH 주소",
@@ -982,13 +978,9 @@ export const messages = {
   "server.install.sshInstalling": "OpenBot 설치 중…",
   "server.install.sshWaiting": "서버 연결을 기다리는 중…",
   "server.install.sshConnecting": "SSH로 연결 중…",
-  "server.settings.runnerSsh": "SSH 연결",
-  "server.settings.runnerSshDescription":
-    "OpenBot이 평소 방식으로 연결할 수 없을 때도 에이전트는 SSH로 이 컴퓨터에 접속합니다.",
   "server.settings.runnerSshConnected": "{address}에 연결됨",
   "server.settings.runnerSshConnecting": "{address}에 연결 중…",
   "server.settings.runnerSshConnect": "연결",
-  "server.settings.runnerSshRemove": "제거",
   "server.settings.sharingTitle": "공유",
   "server.settings.sharingDescription": "다른 컴퓨터에서 에이전트를 실행합니다.",
   "server.settings.sharingExperimental":
@@ -996,7 +988,6 @@ export const messages = {
   "server.settings.sharingAddComputer": "컴퓨터 추가",
   "server.settings.sharingHosts": "내 SSH 설정에서",
   "server.settings.sharingComputers": "내 컴퓨터",
-  "server.settings.sharingAdd": "SSH로 연결",
   "server.settings.sharingHost": "IP 주소 또는 SSH 이름",
   "server.settings.sharingPort": "포트",
   "server.settings.sharingUser": "사용자 이름",

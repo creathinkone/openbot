@@ -1007,10 +1007,6 @@ export const messages = {
   "server.computer.approve.allow": "Toestaan",
   "server.computer.approve.always": "Deze agent toestaan tot je het delen uitzet",
   "server.settings.computerName": "Computernaam",
-  "server.settings.runnerTitle": "Runner",
-  "server.settings.runner": "Als runner gebruiken",
-  "server.settings.runnerDescription":
-    "Je andere computers kunnen hun agents op deze computer uitvoeren. De agents gebruiken de bestanden en AI-aanmeldingen van deze computer.",
   "server.settings.computerNameDescription":
     "Agents gebruiken deze naam voor deze computer. Alle servers waarmee je hem deelt, zien dezelfde naam. Laat het leeg om de systeemnaam te gebruiken.",
   "server.install.sshAddress": "SSH-adres",
@@ -1023,13 +1019,9 @@ export const messages = {
   "server.install.sshInstalling": "OpenBot installeren…",
   "server.install.sshWaiting": "Wachten tot de server verbinding maakt…",
   "server.install.sshConnecting": "Verbinden via SSH…",
-  "server.settings.runnerSsh": "SSH-verbinding",
-  "server.settings.runnerSshDescription":
-    "Agents bereiken deze computer via SSH, ook als OpenBot niet op de gewone manier verbinding kan maken.",
   "server.settings.runnerSshConnected": "Verbonden met {address}",
   "server.settings.runnerSshConnecting": "Verbinden met {address}…",
   "server.settings.runnerSshConnect": "Verbinden",
-  "server.settings.runnerSshRemove": "Verwijderen",
   "server.settings.sharingTitle": "Delen",
   "server.settings.sharingDescription": "Voer agents uit op je andere computers.",
   "server.settings.sharingExperimental":
@@ -1037,7 +1029,6 @@ export const messages = {
   "server.settings.sharingAddComputer": "Computer toevoegen",
   "server.settings.sharingHosts": "Uit je SSH-instellingen",
   "server.settings.sharingComputers": "Je computers",
-  "server.settings.sharingAdd": "Verbinden via SSH",
   "server.settings.sharingHost": "IP-adres of SSH-naam",
   "server.settings.sharingPort": "Poort",
   "server.settings.sharingUser": "Gebruikersnaam",

@@ -193,7 +193,7 @@ export function setLink(link: Link, up: boolean): void {
 export async function runnerWorld(
   name: string,
   options: {
-    enabled(): boolean;
+    enabled(homeId: string): boolean;
     role(): RunnerRole;
     beforeCli?(): Promise<void>;
     claudeDirectory?: string;

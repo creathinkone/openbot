@@ -337,7 +337,7 @@ const SECTION_ROWS: Partial<Record<ServerSettingsSection, readonly AppTextKey[]>
   providers: ["provider.settings.accounts", "provider.account.add"],
   storage: ["settings.backgroundProcesses.title"],
   "google-apps": ["settings.googleApps.limit.title", "settings.googleApps.balance.title"],
-  sharing: ["server.settings.runner", "server.settings.sharingAdd", "server.settings.experimentalTitle"],
+  sharing: ["server.settings.sharingAddComputer", "server.settings.experimentalTitle"],
   experimental: [
     "server.settings.appStudio",
     "server.settings.experimentalCrm",

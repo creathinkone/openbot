@@ -930,11 +930,15 @@ async function offDuringStart(): Promise<void> {
   ]);
   check("the start waits for the CLI", await until(() => asked));
   enabled = false;
-  const ending = run(world.host.endAll());
+  const ending = run(world.host.endHome(store.homeId));
   waiting = false;
   release();
   await Promise.race([ending, wait(8_000)]);
-  check("a start that waits does not run after the runner is off", (await failed).includes("off"), await failed);
+  check(
+    "a start that waits does not run after the runner is off",
+    (await failed).includes("added computers"),
+    await failed,
+  );
   await world.close();
 }
 await offDuringStart().catch((error: unknown) => check("offDuringStart finishes", false, String(error)));

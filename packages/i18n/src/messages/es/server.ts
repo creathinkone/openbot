@@ -976,10 +976,6 @@ export const messages = {
   "server.computer.approve.allow": "Permitir",
   "server.computer.approve.always": "Permitir a este agente hasta que dejes de compartir",
   "server.settings.computerName": "Nombre del ordenador",
-  "server.settings.runnerTitle": "Runner",
-  "server.settings.runner": "Usar como runner",
-  "server.settings.runnerDescription":
-    "Tus otros ordenadores pueden ejecutar sus agentes en este. Los agentes usan los archivos y las cuentas de IA de este ordenador.",
   "server.settings.computerNameDescription":
     "Los agentes usan este nombre para este ordenador. Todos los servidores con los que lo compartes ven el mismo nombre. Déjalo vacío para usar el nombre del sistema.",
   "server.install.sshAddress": "Dirección SSH",
@@ -991,13 +987,9 @@ export const messages = {
   "server.install.sshInstalling": "Instalando OpenBot…",
   "server.install.sshWaiting": "Esperando a que se conecte el servidor…",
   "server.install.sshConnecting": "Conectando por SSH…",
-  "server.settings.runnerSsh": "Conexión SSH",
-  "server.settings.runnerSshDescription":
-    "Los agentes llegan a este ordenador por SSH, también cuando OpenBot no puede conectarse de la forma habitual.",
   "server.settings.runnerSshConnected": "Conectado a {address}",
   "server.settings.runnerSshConnecting": "Conectando a {address}…",
   "server.settings.runnerSshConnect": "Conectar",
-  "server.settings.runnerSshRemove": "Quitar",
   "server.settings.sharingTitle": "Compartir",
   "server.settings.sharingDescription": "Ejecuta agentes en tus otros ordenadores.",
   "server.settings.sharingExperimental":
@@ -1005,7 +997,6 @@ export const messages = {
   "server.settings.sharingAddComputer": "Añadir ordenador",
   "server.settings.sharingHosts": "De tu configuración SSH",
   "server.settings.sharingComputers": "Tus ordenadores",
-  "server.settings.sharingAdd": "Conectar por SSH",
   "server.settings.sharingHost": "Dirección IP o nombre SSH",
   "server.settings.sharingPort": "Puerto",
   "server.settings.sharingUser": "Usuario",

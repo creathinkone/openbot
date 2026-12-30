@@ -38,7 +38,6 @@ export function createMockRunners(): OpenBotDesktopApi["runners"] {
   const agents = new Map<string, string>();
   const chats = new Map<string, string>();
   const listeners = new Set<() => void>();
-  const sharing = new Set<string>();
   const added = new Map(RUNNERS.map((runner) => [runner.id, runner.added]));
   const saved = new Map<string, SaveRunnerLookInput>();
   const looks = (): RunnerLook[] =>
@@ -102,27 +101,13 @@ export function createMockRunners(): OpenBotDesktopApi["runners"] {
       for (const listener of listeners) listener();
       return looks();
     },
-    getSharing: async (serverId) => ({ enabled: sharing.has(serverId) }),
-    setSharing: async ({ enabled }, serverId) => {
-      if (enabled) sharing.add(serverId);
-      else sharing.delete(serverId);
-      return { enabled };
-    },
     sshHosts: async () => [
       { name: "build-vps", detail: "deploy@203.0.113.7:2222" },
       { name: "studio", detail: "studio.example.com" },
       { name: "198.51.100.20", detail: null },
     ],
     sshRoutes: async () => structuredClone([...sshRoutes.values()]),
-    connectSsh: async ({ serverId, address }) => {
-      const route: RunnerSshRoute = { serverId, address, connected: true, problem: null, refused: false };
-      sshRoutes.set(serverId, route);
-      return structuredClone(route);
-    },
     retrySsh: async () => undefined,
-    disconnectSsh: async (serverId) => {
-      sshRoutes.delete(serverId);
-    },
     addOverSsh: async ({ address, install }) => {
       if (!install) return { state: "notInstalled" };
       const serverId = "server-vps";

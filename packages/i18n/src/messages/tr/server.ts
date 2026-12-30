@@ -965,10 +965,6 @@ export const messages = {
   "server.computer.approve.allow": "Kabul et",
   "server.computer.approve.always": "Paylaşımı kapatana kadar bu ajana izin ver",
   "server.settings.computerName": "Bilgisayar adı",
-  "server.settings.runnerTitle": "Runner",
-  "server.settings.runner": "Runner olarak kullan",
-  "server.settings.runnerDescription":
-    "Diğer bilgisayarlarınız aracılarını bu bilgisayarda çalıştırabilir. Aracılar bu bilgisayarın dosyalarını ve AI oturumlarını kullanır.",
   "server.settings.computerNameDescription":
     "Ajanlar bu bilgisayar için bu adı kullanır. Paylaştığınız tüm sunucular aynı adı görür. Sistem adını kullanmak için boş bırakın.",
   "server.install.sshAddress": "SSH adresi",
@@ -981,13 +977,9 @@ export const messages = {
   "server.install.sshInstalling": "OpenBot kuruluyor…",
   "server.install.sshWaiting": "Sunucunun bağlanması bekleniyor…",
   "server.install.sshConnecting": "SSH ile bağlanılıyor…",
-  "server.settings.runnerSsh": "SSH bağlantısı",
-  "server.settings.runnerSshDescription":
-    "OpenBot olağan yolla bağlanamadığında da aracılar bu bilgisayara SSH ile ulaşır.",
   "server.settings.runnerSshConnected": "{address} adresine bağlı",
   "server.settings.runnerSshConnecting": "{address} adresine bağlanılıyor…",
   "server.settings.runnerSshConnect": "Bağlan",
-  "server.settings.runnerSshRemove": "Kaldır",
   "server.settings.sharingTitle": "Paylaşım",
   "server.settings.sharingDescription": "Aracıları diğer bilgisayarlarınızda çalıştırın.",
   "server.settings.sharingExperimental":
@@ -995,7 +987,6 @@ export const messages = {
   "server.settings.sharingAddComputer": "Bilgisayar ekle",
   "server.settings.sharingHosts": "SSH ayarlarınızdan",
   "server.settings.sharingComputers": "Bilgisayarlarınız",
-  "server.settings.sharingAdd": "SSH ile bağlan",
   "server.settings.sharingHost": "IP adresi veya SSH adı",
   "server.settings.sharingPort": "Port",
   "server.settings.sharingUser": "Kullanıcı adı",

@@ -982,10 +982,6 @@ export const messages = {
   "server.computer.approve.allow": "Erlauben",
   "server.computer.approve.always": "Diesem Agenten erlauben, bis du das Teilen beendest",
   "server.settings.computerName": "Computername",
-  "server.settings.runnerTitle": "Runner",
-  "server.settings.runner": "Als Runner verwenden",
-  "server.settings.runnerDescription":
-    "Deine anderen Computer können ihre Agenten auf diesem ausführen. Die Agenten nutzen die Dateien und KI-Anmeldungen dieses Computers.",
   "server.settings.computerNameDescription":
     "Agenten verwenden diesen Namen für diesen Computer. Alle Server, mit denen du ihn teilst, sehen denselben Namen. Lass das Feld leer, um den Systemnamen zu verwenden.",
   "server.install.sshAddress": "SSH-Adresse",
@@ -998,13 +994,9 @@ export const messages = {
   "server.install.sshInstalling": "OpenBot wird installiert …",
   "server.install.sshWaiting": "Warten, bis sich der Server verbindet …",
   "server.install.sshConnecting": "Verbinden über SSH …",
-  "server.settings.runnerSsh": "SSH-Verbindung",
-  "server.settings.runnerSshDescription":
-    "Agenten erreichen diesen Computer über SSH, auch wenn OpenBot ihn nicht auf dem üblichen Weg erreicht.",
   "server.settings.runnerSshConnected": "Verbunden mit {address}",
   "server.settings.runnerSshConnecting": "Verbinden mit {address} …",
   "server.settings.runnerSshConnect": "Verbinden",
-  "server.settings.runnerSshRemove": "Entfernen",
   "server.settings.sharingTitle": "Freigabe",
   "server.settings.sharingDescription": "Führe Agenten auf deinen anderen Computern aus.",
   "server.settings.sharingExperimental":
@@ -1012,7 +1004,6 @@ export const messages = {
   "server.settings.sharingAddComputer": "Computer hinzufügen",
   "server.settings.sharingHosts": "Aus deinen SSH-Einstellungen",
   "server.settings.sharingComputers": "Deine Computer",
-  "server.settings.sharingAdd": "Über SSH verbinden",
   "server.settings.sharingHost": "IP-Adresse oder SSH-Name",
   "server.settings.sharingPort": "Port",
   "server.settings.sharingUser": "Benutzername",

@@ -14,7 +14,7 @@ const SESSIONS_KEPT = 5_000;
 
 interface RunnerRecords {
   homeId: string;
-  enabled: boolean;
+  homes: Set<string>;
   agents: Map<string, string>;
   threads: Map<string, string>;
   sessions: Map<string, string>;
@@ -37,10 +37,10 @@ const RUNNERS_FORMAT: VersionedJsonFormat<RunnerRecords> = {
 };
 
 function decodeRecords(file: DynamicRecord): RunnerRecords {
-  if (!isString(file.homeId) || !isBoolean(file.enabled)) throw new Error("Invalid runner settings.");
+  if (!isString(file.homeId)) throw new Error("Invalid runner settings.");
   return {
     homeId: file.homeId,
-    enabled: file.enabled,
+    homes: new Set(Array.isArray(file.homes) ? file.homes.filter(isString) : []),
     agents: decodeChoices(file.agents),
     threads: decodeChoices(file.threads),
     sessions: decodeChoices(file.sessions),
@@ -98,7 +98,7 @@ export class RunnerStore {
   #writePath: string;
   #records: RunnerRecords = {
     homeId: randomUUID(),
-    enabled: false,
+    homes: new Set(),
     agents: new Map(),
     threads: new Map(),
     sessions: new Map(),
@@ -128,13 +128,17 @@ export class RunnerStore {
     return this.#records.homeId;
   }
 
-  get enabled(): boolean {
-    return this.#records.enabled;
+  isUsedBy(homeId: string): boolean {
+    return this.#records.homes.has(homeId);
   }
 
-  setEnabled(enabled: boolean) {
-    this.#records.enabled = enabled;
-    if (!enabled) this.#records.doors.clear();
+  setUsedBy(homeId: string, inUse: boolean) {
+    const { homes, doors } = this.#records;
+    if (inUse) homes.add(homeId);
+    else {
+      homes.delete(homeId);
+      doors.delete(homeId);
+    }
     return this.#changed();
   }
 
@@ -284,12 +288,12 @@ export class RunnerStore {
     return this.#writes
       .withPermit(
         Effect.suspend(() => {
-          const { homeId, enabled, agents, threads, sessions, forgottenSessions, doorPort, doors, looks, added } =
+          const { homeId, homes, agents, threads, sessions, forgottenSessions, doorPort, doors, looks, added } =
             this.#records;
           return writeJsonFileAtomically(this.#writePath, {
             version: 1,
             homeId,
-            enabled,
+            homes: [...homes],
             agents: Object.fromEntries(agents),
             threads: Object.fromEntries(threads),
             sessions: Object.fromEntries(sessions),

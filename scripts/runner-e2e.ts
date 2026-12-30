@@ -944,7 +944,7 @@ async function files(): Promise<void> {
   const offError = await new Promise<string>((done) => whileOff.child.once("error", (error) => done(error.message)));
   check(
     "a start on a runner that is off fails at once",
-    offError.includes("The runner is off") && Date.now() - offStart < 3_000,
+    offError.includes("added computers") && Date.now() - offStart < 3_000,
     offError,
   );
   enabled = true;

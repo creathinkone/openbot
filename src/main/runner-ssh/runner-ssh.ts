@@ -7,7 +7,6 @@ import type {
   RunnerUnknownHost,
 } from "@openbot/contracts/ipc";
 import { type DynamicRecord, isDynamicRecord, isNumber, isString } from "@openbot/contracts/runtime-values";
-import { decodeRunnerSharing, RUNNER_SHARING_ROUTES } from "@openbot/contracts/team-protocol/runner-choices-v1";
 import { decodeRunnerDoorAnswer, isRunnerHostKey, RUNNER_ROUTES } from "@openbot/contracts/team-protocol/runner-v1";
 import { sourceText } from "@openbot/i18n/source";
 import { createOpenBotLogger, toLogValue } from "@openbot/logging";
@@ -181,18 +180,6 @@ export class RunnerSsh {
     return () => this.#progressListeners.delete(listener);
   }
 
-  readonly connect = Effect.fn("RunnerSsh.connect")(function* (this: RunnerSsh, serverId: string, address: string) {
-    const target = yield* readTarget(address);
-    yield* this.#changing(
-      serverId,
-      Effect.gen({ self: this }, function* () {
-        yield* this.#try(target, yield* this.#openTrialDoor(serverId));
-        yield* this.#replace(serverId, target, yield* this.#openDoor(serverId));
-      }),
-    );
-    return this.list().find((route) => route.serverId === serverId) ?? null;
-  }).bind(this);
-
   readonly disconnect = Effect.fn("RunnerSsh.disconnect")(function* (this: RunnerSsh, serverId: string) {
     const route = this.#routes.get(serverId);
     this.#routes.delete(serverId);
@@ -313,7 +300,8 @@ export class RunnerSsh {
     hostKeys: readonly string[],
   ) {
     this.#progress("connecting");
-    yield* this.#options.request(serverId, RUNNER_SHARING_ROUTES.set, { enabled: true }, decodeRunnerSharing);
+    const use = { homeId: this.#options.homeId(), inUse: true };
+    yield* this.#options.request(serverId, RUNNER_ROUTES.use, use, () => undefined);
     yield* this.#changing(
       serverId,
       this.#openDoor(serverId).pipe(

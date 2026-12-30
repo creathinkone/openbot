@@ -975,7 +975,6 @@ async function registerIpcHandlers({
   linkAccount,
   nearWallet,
   runnerChoices,
-  runnerSharing,
   runnerSsh,
   runnerChanged,
   onePasswordConnector,
@@ -1268,7 +1267,6 @@ async function registerIpcHandlers({
     ...linkAccountIpcHandlers({ linkAccount }),
     ...runnerIpcHandlers({
       choices: runnerChoices,
-      sharing: runnerSharing,
       ssh: runnerSsh,
       runnerChanged,
       remoteServers,
