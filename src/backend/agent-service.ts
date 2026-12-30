@@ -206,6 +206,7 @@ import {
   DEFAULT_RETENTION_POLICY,
   GITHUB_CONNECTOR_MCP_SERVER_ID,
   GITHUB_CONNECTOR_MCP_SERVER_NAME,
+  HOME_COMPUTER,
   type HostSharedInstructions,
   isAgentAnswer,
   isContextResetMarker,
@@ -10528,7 +10529,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
 
   readonly chooseRunner = Effect.fn("AgentService.chooseRunner")(function* (
     this: AgentService,
-    { agentId, taskId, target, runnerId }: ChooseRunnerInput,
+    { agentId, taskId, runnerId }: ChooseRunnerInput,
   ) {
     const runners = this.#runners;
     const agent = this.#store.get(agentId);
@@ -10537,14 +10538,21 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         operation: "choose runner",
         cause: new Error(sourceText("error.runner.choicesUnsupported")),
       });
-    const threadId = target === "agent" ? null : yield* this.#runnerThread(agentId, taskId);
+    const threadId = taskId === null ? null : this.runnerThreadId(agentId, taskId);
+    if (taskId !== null && threadId === null)
+      return yield* new AgentLifecycleFailed({
+        operation: "choose runner",
+        cause: new Error(sourceText("error.backend.threadNotFound")),
+      });
     if (this.#runsTurn(agentId) || this.#startsWork(agentId) || this.#continuesRun(agentId))
       return yield* new AgentLifecycleFailed({
         operation: "choose runner",
         cause: new Error(sourceText("error.runner.chatBusy")),
       });
     yield* (
-      threadId === null ? runners.store.setAgent(agentId, runnerId) : runners.store.setThread(threadId, runnerId)
+      threadId === null
+        ? runners.store.setAgent(agentId, runnerId === HOME_COMPUTER ? null : runnerId)
+        : runners.store.setThread(threadId, runnerId)
     ).pipe(toLifecycleFailed("choose runner"));
     this.#drain.scheduleDrain(agentId);
   }).bind(this);
@@ -10570,20 +10578,6 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     if (taskId === null) return this.#store.get(agentId)?.threadId ?? null;
     return this.#tasks.has(agentId, taskId) ? this.#tasks.threadId(taskId) : null;
   }
-
-  readonly #runnerThread = Effect.fn("AgentService.runnerThread")(function* (
-    this: AgentService,
-    agentId: string,
-    taskId: string | null,
-  ) {
-    if (taskId === null) return yield* this.#store.ensureThreadId(agentId).pipe(toLifecycleFailed("choose runner"));
-    const threadId = this.runnerThreadId(agentId, taskId);
-    if (threadId !== null) return threadId;
-    return yield* new AgentLifecycleFailed({
-      operation: "choose runner",
-      cause: new Error(sourceText("error.backend.threadNotFound")),
-    });
-  });
 
   runnerCli(provider: AgentProvider): AgentCliInfo | null {
     return this.#providers.runnerCli(provider);

@@ -124,8 +124,8 @@ export function decodeRunnerChat(value: unknown): RunnerChat {
 }
 
 export function decodeChooseRunner(value: unknown): ChooseRunnerInput {
-  if (!isDynamicRecord(value) || (value.target !== "chat" && value.target !== "agent")) return invalid();
-  return { ...decodeRunnerChat(value), target: value.target, runnerId: nullable(value.runnerId, identifier) };
+  if (!isDynamicRecord(value)) return invalid();
+  return { ...decodeRunnerChat(value), runnerId: nullable(value.runnerId, identifier) };
 }
 
 export function decodeChatRunner(value: unknown): ChatRunner {

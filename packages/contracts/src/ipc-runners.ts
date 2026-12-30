@@ -66,10 +66,7 @@ export type ChatRunner = {
   problem: string | null;
 };
 
-export type RunnerChoiceTarget = "chat" | "agent";
-
 export type ChooseRunnerInput = RunnerChat & {
-  target: RunnerChoiceTarget;
   runnerId: string | null;
 };
 

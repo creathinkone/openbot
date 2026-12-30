@@ -12,7 +12,7 @@ import {
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { AGENT_PROVIDERS, isAgentRuntimeSnapshot } from "@openbot/contracts/ipc";
+import { AGENT_PROVIDERS, HOME_COMPUTER, isAgentRuntimeSnapshot } from "@openbot/contracts/ipc";
 import { RUNNER_CHOICES_ROUTES } from "@openbot/contracts/team-protocol/runner-choices-v1";
 import type { RunnerStartRequest } from "@openbot/contracts/team-protocol/runner-v1";
 import { sourceText } from "@openbot/i18n/source";
@@ -377,7 +377,7 @@ const processOn = (world: World, place: "home" | "runner", step: string, from = 
 async function choose(agents: AgentService, agentId: string, taskId: string | null, runnerId: string | null) {
   await waitForIdle(agents, agentId);
   await waitFor("the agent to have no work", () =>
-    runCauseEffect(agents.chooseRunner({ agentId, taskId, target: "chat", runnerId })).then(
+    runCauseEffect(agents.chooseRunner({ agentId, taskId, runnerId })).then(
       () => true,
       () => false,
     ),
@@ -396,6 +396,7 @@ async function lostProcess(place: "home" | "runner"): Promise<void> {
   const { agents, close } = await world.openHome();
   const agent = await createAgent(agents, "Ada");
   const taskId = await sideChat(agents, agent.id);
+  if (place === "runner") await choose(agents, agent.id, taskId, HOME_COMPUTER);
   await choose(agents, agent.id, place === "runner" ? null : taskId, RUNNER_ID);
   await send(agents, agent.id, "STEP:held-main");
   await send(agents, agent.id, "STEP:held-side", taskId);
@@ -431,7 +432,7 @@ async function changeDuringStart(): Promise<void> {
   await send(agents, agent.id, "STEP:held-start");
   await waitFor("the start on the runner", () => held.length > 0);
   const refused = await refusalOf(
-    runCauseEffect(agents.chooseRunner({ agentId: agent.id, taskId: null, target: "chat", runnerId: null })),
+    runCauseEffect(agents.chooseRunner({ agentId: agent.id, taskId: null, runnerId: null })),
   );
   check("the computer does not change during a start", refused.includes(sourceText("error.runner.chatBusy")), refused);
   holds = false;
@@ -476,6 +477,7 @@ async function homeRestart(): Promise<void> {
   const first = await world.openHome();
   const agent = await createAgent(first.agents, "Ada");
   const taskId = await sideChat(first.agents, agent.id);
+  await choose(first.agents, agent.id, taskId, HOME_COMPUTER);
   await choose(first.agents, agent.id, taskId, RUNNER_ID);
   await choose(first.agents, agent.id, null, RUNNER_ID);
   await send(first.agents, agent.id, "STEP:held-main");
@@ -485,7 +487,7 @@ async function homeRestart(): Promise<void> {
   setLink(first.link, false);
   const second = await world.openHome({ failingRequeues: 1 });
   const moved = await refusalOf(
-    runCauseEffect(second.agents.chooseRunner({ agentId: agent.id, taskId: null, target: "chat", runnerId: null })),
+    runCauseEffect(second.agents.chooseRunner({ agentId: agent.id, taskId: null, runnerId: null })),
   );
   check(
     "the computer does not change while a run continues after a restart",
@@ -668,7 +670,7 @@ async function limits(): Promise<void> {
     heldAgents(agents),
   );
   const foreign = await refusalOf(
-    runCauseEffect(agents.chooseRunner({ agentId: local.id, taskId: own.id, target: "chat", runnerId: null })),
+    runCauseEffect(agents.chooseRunner({ agentId: local.id, taskId: own.id, runnerId: null })),
   );
   check(
     "a side chat of another agent cannot be read or changed",
@@ -714,13 +716,41 @@ async function limits(): Promise<void> {
   await world.close();
 }
 
+async function mainChatDecides(): Promise<void> {
+  const world = await newWorld("agents-main-chat");
+  const { agents, runners, close } = await world.openHome();
+  const agent = await createAgent(agents, "Ada");
+  const own = await sideChat(agents, agent.id);
+  const following = await sideChat(agents, agent.id);
+  await choose(agents, agent.id, own, HOME_COMPUTER);
+  await choose(agents, agent.id, null, RUNNER_ID);
+  const ask = async (step: string, taskId?: string) => {
+    await send(agents, agent.id, `STEP:${step}`, taskId);
+    await waitFor(`the step ${step}`, () => world.starts(step).length === 1);
+    await waitForIdle(agents, agent.id);
+  };
+  await ask("main-far");
+  await ask("side-far", following);
+  await ask("side-near", own);
+  check("the main chat runs on its computer", processOn(world, "runner", "main-far") > 0);
+  check("a thread follows the main chat", processOn(world, "runner", "side-far") > 0);
+  check("a thread with its own computer stays there", processOn(world, "home", "side-near") > 0);
+  const later = await sideChat(agents, agent.id);
+  const computerOf = (taskId: string) => runners.store.runnerFor(agent.id, agents.runnerThreadId(agent.id, taskId));
+  check("a new thread follows the main chat", computerOf(later) === RUNNER_ID);
+  await choose(agents, agent.id, null, HOME_COMPUTER);
+  check("the threads follow the main chat back home", computerOf(later) === null && computerOf(following) === null);
+  await close();
+  await world.close();
+}
+
 async function removedComputer(): Promise<void> {
   const world = await newWorld("agents-removed");
   const { agents, runners, close } = await world.openHome();
   const agent = await createAgent(agents, "Ada");
   const isAdded = async () => (await runCauseEffect(runners.states())).find(({ id }) => id === RUNNER_ID)?.added;
   check("a runner of the account is in the list", (await isAdded()) === true);
-  await runCauseEffect(agents.chooseRunner({ agentId: agent.id, taskId: null, target: "agent", runnerId: RUNNER_ID }));
+  await runCauseEffect(agents.chooseRunner({ agentId: agent.id, taskId: null, runnerId: RUNNER_ID }));
   await choose(agents, agent.id, null, RUNNER_ID);
   await send(agents, agent.id, "STEP:slow-removed");
   await waitFor("the work on the runner", () => world.starts("slow-removed").length === 1);
@@ -753,6 +783,7 @@ async function homeThread(): Promise<void> {
   const { agents, close } = await world.openHome();
   const agent = await createAgent(agents, "Ada");
   const taskId = await sideChat(agents, agent.id);
+  await choose(agents, agent.id, taskId, HOME_COMPUTER);
   await choose(agents, agent.id, null, RUNNER_ID);
   await withBackup(agents, agent.id);
   world.set("broken-home");
@@ -790,9 +821,7 @@ async function signedOutChannel(): Promise<void> {
   const first = await world.openHome();
   const agent = await createAgent(first.agents, "Ada");
   await waitFor("the agent to have no work", () =>
-    runCauseEffect(
-      first.agents.chooseRunner({ agentId: agent.id, taskId: null, target: "agent", runnerId: RUNNER_ID }),
-    ).then(
+    runCauseEffect(first.agents.chooseRunner({ agentId: agent.id, taskId: null, runnerId: RUNNER_ID })).then(
       () => true,
       () => false,
     ),
@@ -1730,7 +1759,7 @@ async function choiceDuringOutlook(): Promise<void> {
         : Promise.resolve(),
   });
   await waitFor("the question to the runner", () => held.length > 0);
-  await runCauseEffect(second.agents.chooseRunner({ agentId: agent.id, taskId: null, target: "chat", runnerId: null }));
+  await runCauseEffect(second.agents.chooseRunner({ agentId: agent.id, taskId: null, runnerId: null }));
   holds = false;
   for (const done of held) done();
   await second.ready;
@@ -1877,6 +1906,7 @@ const scenarios = {
   runnerInstructionsFit,
   homeThread,
   removedComputer,
+  mainChatDecides,
   signedOutChannel,
   homeUpdate,
   stopAllSignedOut,

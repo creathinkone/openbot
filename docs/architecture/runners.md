@@ -15,9 +15,10 @@ OpenBot tools (MCP over stdio of the CLI)  its own provider sign-in
 ## Choose the computer
 
 `RunnerStore` (`openbot-runners-v1.json` in the user data) holds the switch of this computer, the
-default runner of each agent, the choice of each chat, and the runner of each provider session.
+runner of each agent, the own choice of a thread, and the runner of each provider session. The main chat sets the runner of
+the agent, and its threads, routines and channels follow. A thread can have its own computer.
 There is no database migration. `RunnerService.placed` puts `runnerId` on the agent of a run;
-`runnerId` is never in `agent_json`. Channels, routines and new threads use the default of the agent.
+`runnerId` is never in `agent_json`. A thread with no own choice uses the runner of the agent.
 A change is refused while the agent works or starts work. A message that waits for an offline runner does
 not block it. One agent can work in a chat on a runner and in another chat at home at the same time.
 The end of one process affects only the chats on that computer. The next turn starts a new provider session with

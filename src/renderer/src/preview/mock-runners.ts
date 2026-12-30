@@ -79,9 +79,9 @@ export function createMockRunners(): OpenBotDesktopApi["runners"] {
         };
       }),
     readChat: async ({ agentId, taskId }) => read(agentId, taskId),
-    choose: async ({ agentId, taskId, target, runnerId }) => {
-      const choices = target === "agent" ? agents : chats;
-      const choiceKey = target === "agent" ? agentId : key(agentId, taskId);
+    choose: async ({ agentId, taskId, runnerId }) => {
+      const choices = taskId === null ? agents : chats;
+      const choiceKey = taskId === null ? agentId : key(agentId, taskId);
       if (runnerId === null) choices.delete(choiceKey);
       else choices.set(choiceKey, runnerId);
       for (const listener of listeners) listener();

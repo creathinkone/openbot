@@ -111,7 +111,7 @@ export function createChatRunner(input: () => RunnerChat | undefined): () => Run
     const asked = chat();
     if (!asked) return;
     const { calls, serverId, agentId, taskId } = asked;
-    calls.choose({ agentId, taskId, target: "chat", runnerId }, serverId).then(
+    calls.choose({ agentId, taskId, runnerId }, serverId).then(
       (next) => {
         if (sameChat(asked, chat())) setState(next);
       },
@@ -130,7 +130,10 @@ export function createChatRunner(input: () => RunnerChat | undefined): () => Run
       runners: runners(),
       looks: looks(),
       onOpen: () => refresh(),
-      onChoose: (runnerId) => choose(runnerId === (current.agentRunnerId ?? HOME_COMPUTER) ? null : runnerId),
+      onChoose: (runnerId) => {
+        const followed = chat()?.taskId === null ? null : current.agentRunnerId;
+        choose(runnerId === (followed ?? HOME_COMPUTER) ? null : runnerId);
+      },
     };
   });
 }
