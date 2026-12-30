@@ -8,6 +8,7 @@ import {
   type ConversationPageAnchor,
   isAgentAnswer,
   isSpeechLanguage,
+  LOCAL_SERVER_ID,
   latestTurnAnswer,
   type QueueDelivery,
   type QueueDeliveryStatus,
@@ -600,24 +601,26 @@ function stopForUserTurn(agent: SpeechAgent, turnId: string, followsMessage: boo
   const key = agentKey(agent);
   unknownTurns.delete(key);
   const message = voiceTurns.get(key)?.message;
-  if (!message?.shownTurnId) {
+  if (!message?.shownTurnId || (dictated.get(key) ?? message) !== message) {
     stopRepliesOf(agent);
     return;
   }
   unknownTurns.set(key, { turnId, message, followed: followsMessage });
-  settleUnknownTurn(agent, message.deliveries);
+  const { deliveries } = message;
+  const rowsMayBeOld = agent.serverId !== LOCAL_SERVER_ID && !deliveries.some((row) => row.turnId === turnId);
+  if (!rowsMayBeOld) settleUnknownTurn(agent, deliveries);
 }
 
 function settleUnknownTurn(agent: SpeechAgent, deliveries: readonly QueueDelivery[]): void {
   const key = agentKey(agent);
   const unknown = unknownTurns.get(key);
   if (!unknown) return;
-  const owners = deliveries.filter(({ turnId }) => turnId === unknown.turnId);
-  if (owners.length === 0) return;
+  const { turnId, message, followed: followsMessage } = unknown;
+  const row = deliveries.find(({ id }) => id === message.messageId);
+  if (row?.status === "queued" || row?.status === "starting") return;
   unknownTurns.delete(key);
-  const { turnId, message } = unknown;
-  if (!owners.some(({ id }) => id === message.messageId)) stopRepliesOf(agent);
-  else if (unknown.followed && !dictated.has(key)) followContinuedTurn(agent, message, turnId);
+  if (row?.turnId !== turnId) stopRepliesOf(agent);
+  else if (followsMessage && !dictated.has(key)) followContinuedTurn(agent, message, turnId);
 }
 
 function followContinuedTurn(agent: SpeechAgent, message: DictatedMessage, turnId: string): void {

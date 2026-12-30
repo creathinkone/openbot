@@ -194,13 +194,14 @@ const CASES: Case[] = [
 type ShownStep =
   | { do: "ask"; dictation?: true }
   | { do: "show" | "start" | "end" | "continue"; turn: string; joined?: true }
-  | { do: "type" | "begin" | "row" | "note"; turn: string }
-  | { do: "slow" }
+  | { do: "type" | "begin" | "row" | "run" | "note"; turn: string }
+  | { do: "slow" | "requeue" }
   | { do: "wait" }
   | { do: "interrupt" };
 
 interface ShownCase {
   name: string;
+  joined?: true;
   steps: ShownStep[];
   expected: string[];
 }
@@ -275,6 +276,7 @@ const SHOWN_CASES: ShownCase[] = [
     expected: ["read a", "cut a", "turn ended a"],
   },
   {
+    joined: true,
     name: "joined client: continued work does not cut the shown reply and its reply is read after it",
     steps: [
       { do: "ask" },
@@ -301,6 +303,7 @@ const SHOWN_CASES: ShownCase[] = [
     ],
   },
   {
+    joined: true,
     name: "joined client: a row that comes after its turn ended does not start the call again",
     steps: [
       { do: "ask" },
@@ -317,6 +320,7 @@ const SHOWN_CASES: ShownCase[] = [
     expected: ["read a", "turn ended a", "finished a", "listening", "turn ended b", "waiting", "listening"],
   },
   {
+    joined: true,
     name: "joined client: a slow page does not make the voice read the shown reply again",
     steps: [
       { do: "ask" },
@@ -331,6 +335,7 @@ const SHOWN_CASES: ShownCase[] = [
     expected: ["read a", "turn ended a", "waiting", "finished a", "read note", "finished note", "listening"],
   },
   {
+    joined: true,
     name: "joined client: typed message stops the shown reply when the queue names its turn",
     steps: [
       { do: "ask" },
@@ -341,6 +346,47 @@ const SHOWN_CASES: ShownCase[] = [
       { do: "wait" },
     ],
     expected: ["read a", "turn ended a", "cut a", "listening"],
+  },
+  {
+    name: "turn that the queue does not show stops the shown reply at once",
+    steps: [
+      { do: "ask" },
+      { do: "start", turn: "a" },
+      { do: "show", turn: "a" },
+      { do: "end", turn: "a" },
+      { do: "begin", turn: "hidden" },
+      { do: "wait" },
+    ],
+    expected: ["read a", "turn ended a", "cut a", "listening"],
+  },
+  {
+    joined: true,
+    name: "joined client: turn that the queue does not show stops the shown reply at the next queue update",
+    steps: [
+      { do: "ask" },
+      { do: "start", turn: "a", joined: true },
+      { do: "show", turn: "a" },
+      { do: "end", turn: "a" },
+      { do: "begin", turn: "hidden" },
+      { do: "row", turn: "a" },
+      { do: "wait" },
+    ],
+    expected: ["read a", "turn ended a", "cut a", "listening"],
+  },
+  {
+    joined: true,
+    name: "joined client: a late row of the waiting request does not cut the shown reply",
+    steps: [
+      { do: "ask" },
+      { do: "start", turn: "a", joined: true },
+      { do: "show", turn: "a" },
+      { do: "continue", turn: "a", joined: true },
+      { do: "begin", turn: "b" },
+      { do: "requeue" },
+      { do: "run", turn: "b" },
+      { do: "wait" },
+    ],
+    expected: ["read a", "turn ended a", "waiting", "finished a", "listening"],
   },
   {
     name: "dictated message waits for the end of the turn",
@@ -481,7 +527,7 @@ await page.route(`**/*${STAND_IN}*`, async (route) => {
 });
 
 const shownOutcomes = await page.evaluate(
-  async ({ cases, serverId, threadId, moduleUrl }) => {
+  async ({ cases, localServerId, threadId, moduleUrl }) => {
     const messages: ShownReply[] = [];
     let log: string[] = [];
     let pageDelay = 0;
@@ -530,6 +576,7 @@ const shownOutcomes = await page.evaluate(
     const outcomes = [];
     for (const [index, test] of cases.entries()) {
       const agentId = `shown-reply-e2e-${index}`;
+      const serverId = test.joined ? `joined-${localServerId}` : localServerId;
       const agent = { serverId, agentId };
       const id = `${agentId}-message`;
       log = [];
@@ -561,6 +608,8 @@ const shownOutcomes = await page.evaluate(
         } else if (step.do === "slow") pageDelay = 300;
         else if (step.do === "begin") send({ type: "turn-started", turnId: step.turn, origin: "user" });
         else if (step.do === "row") queue("completed", step.turn);
+        else if (step.do === "run") queue("running", step.turn);
+        else if (step.do === "requeue") queue("queued", null);
         else if (step.do === "note") {
           const createdAt = new Date().toISOString();
           const note = { id: "note", turnId: step.turn, author: "assistant", status: "completed" } as const;
@@ -602,7 +651,7 @@ const shownOutcomes = await page.evaluate(
   },
   {
     cases: SHOWN_CASES,
-    serverId: SERVER_ID,
+    localServerId: SERVER_ID,
     threadId: THREAD_ID,
     moduleUrl: `${SPEECH_PATH}speech-replies.ts?${STAND_IN}`,
   },
