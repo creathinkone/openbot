@@ -746,7 +746,6 @@ export interface TurnHooks {
     sent: string | undefined,
     note: string | null,
   ): Effect.Effect<void, { readonly cause: unknown }>;
-  contextRemoved(externalThreadId: string): void;
   forgetKeptToolPromises(agentId: string, externalThreadId: string): void;
   keepRefusedSound(agentId: string, externalThreadId: string): void;
   forgetRefusedInput(agentId: string, externalThreadId: string): void;
@@ -8307,7 +8306,6 @@ export class TurnLifecycle {
     reason: string,
   ) {
     const dropped = client !== null && (yield* this.#revertTurn(client, threadId, turnId)) === "removed";
-    if (dropped && block.provider === "claude") this.#hooks.contextRemoved(threadId);
     return safetyBlockText(block, reason, dropped, this.#conversationPlace(agentId, threadId));
   });
 

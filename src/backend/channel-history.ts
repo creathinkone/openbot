@@ -570,11 +570,11 @@ export class ChannelHistory {
             ),
         hidden ? hidden.sequence - 1 : Number.POSITIVE_INFINITY,
       );
-      const anyRefused = yield* channelSync(() =>
-        dependencies.store
-          .assignmentsInStates(channel.id, ["failed"])
-          .some((attempt) => attempt.refusedMessageIds && attempt.agentId === agent.id),
-      );
+      const anyRefused =
+        agent.provider === "claude" &&
+        (yield* channelSync(() => dependencies.store.assignmentsInStates(channel.id, ["failed"]))).some(
+          (attempt) => attempt.refusedMessageIds && attempt.agentId === agent.id,
+        );
       const attempts = anyRefused
         ? yield* channelSync(() => dependencies.store.agentAssignments(channel.id, agent.id))
         : [];
@@ -590,6 +590,7 @@ export class ChannelHistory {
       const refusedMessages = new Set([...refusedRequests.values()].flat());
       const refusedHere = ({ id, message }: ChannelMessage) =>
         refusedMessages.has(id) || (message.turnId !== undefined && refusedTurns.has(message.turnId));
+      const refusedLeftOut = recent.some(refusedHere);
       recent = recent.filter((message) => !sibling(message) && !refusedHere(message));
       const brief = ({ id, ownerAgentId, state, instruction }: ChannelTask) => ({
         id,
@@ -779,6 +780,11 @@ export class ChannelHistory {
           ...(scopedOlderCursor !== null
             ? [
                 `Older messages in scope were not checked; read via channel_history(beforeSequence: ${scopedOlderCursor}).`,
+              ]
+            : []),
+          ...(seen === null && refusedLeftOut
+            ? [
+                "Earlier requests to you that the safety check of your model provider refused are left out here. When a person refers to one of them, ask the person to send it again in different words.",
               ]
             : []),
           seen === null

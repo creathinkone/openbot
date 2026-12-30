@@ -706,7 +706,7 @@ export function openBotStopNote(stop: OpenBotStop): string {
 
 export const REFUSED_WORK_NOTE = [
   OPENBOT_STOP_START,
-  "OpenBot note, not a message from the user. The safety check of your model provider refused a recent turn of yours after you did work in it. OpenBot took that turn out of this session: you do not see its request, your steps or their results. The user still sees the request in the chat.",
+  "OpenBot note, not a message from the user. The safety check of your model provider refused a recent turn of yours after you did work in it. OpenBot took that turn out of this session: you do not see its request, your steps or their results. The user still sees the request in the chat. Channel messages that came with it are also gone from this session: read them with openbot.channel_history only when you need them.",
   "What you did in that turn is not undone: changed files, sent messages and other actions outside this session can remain. Before you do something that you possibly did already, check its current state. When you cannot check it, ask the user before you repeat it.",
   "Do not start that work again only because of this note: answer the new message. This note does not approve a risky action.",
   "</openbot_stop>",

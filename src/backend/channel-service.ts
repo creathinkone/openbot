@@ -4033,7 +4033,11 @@ export class ChannelService {
       .agentAssignments(assignment.channelId, assignment.agentId)
       .findLast((item) => item.taskId === task.id && item.state === "completed")?.requestMessageId;
     const unanswered = task.sourceMessageIds.slice(answered ? task.sourceMessageIds.lastIndexOf(answered) + 1 : 0);
-    return [...new Set([...unanswered, assignment.requestMessageId ?? task.requestMessageId])];
+    const handoffs = this.store
+      .messagesMentioning(assignment.channelId, 0, [task.instruction])
+      .filter(({ author, message }) => author.kind === "agent" && message.text.endsWith(`: ${task.instruction}`))
+      .map((message) => message.id);
+    return [...new Set([...unanswered, assignment.requestMessageId ?? task.requestMessageId, ...handoffs])];
   }
 
   readonly #manage = Effect.fn("ChannelService.manage")(function* (
