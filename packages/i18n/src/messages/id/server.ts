@@ -1149,4 +1149,9 @@ export const messages = {
   "server.settings.sharingEditComputer": "Edit {name}",
   "server.settings.sharingIconOption": "Ikon {number}",
   "server.settings.sharingLookFailed": "Komputer tidak dapat disimpan.",
+  "server.settings.sharingUnknownHost":
+    "Ini koneksi pertama ke {address}. Kunci SSH-nya {fingerprint}. Lanjutkan hanya jika ini komputer Anda.",
+  "server.settings.sharingChangedHost":
+    "Kunci SSH {address} bukan kunci yang diingat komputer ini. Ini normal setelah instalasi ulang. Jika Anda tidak menginstalnya ulang, jangan lanjutkan. Kunci barunya {fingerprint}.",
+  "server.settings.sharingTrust": "Percayai dan hubungkan",
 } as const satisfies PartialTranslation<typeof source>;

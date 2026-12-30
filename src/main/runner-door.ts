@@ -77,6 +77,7 @@ interface RunnerDoorOptions {
   readonly host: RunnerHost;
   readonly store: RunnerStore;
   readonly ownerId: () => string | null;
+  readonly hostKeys: () => Promise<string[]>;
 }
 
 export class RunnerDoor implements RunnerDoors {
@@ -104,7 +105,7 @@ export class RunnerDoor implements RunnerDoors {
     const port = await this.#listen();
     const token = newToken();
     await runCauseEffect(this.#options.store.setDoor(homeId, { key: runnerDoorKey(token), ownerId }));
-    return { port, token };
+    return { port, token, hostKeys: await this.#options.hostKeys() };
   }
 
   async openTrial(homeId: string): Promise<RunnerDoorAnswer> {
@@ -117,7 +118,7 @@ export class RunnerDoor implements RunnerDoors {
     }, TRIAL_MS);
     timer.unref();
     this.#trials.set(homeId, { key: runnerDoorKey(token), timer });
-    return { port, token };
+    return { port, token, hostKeys: await this.#options.hostKeys() };
   }
 
   close(): void {

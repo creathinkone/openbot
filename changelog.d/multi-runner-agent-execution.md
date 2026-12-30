@@ -12,7 +12,8 @@
   the VPS over SSH, and over the usual connection when SSH does not answer. For a computer that
   you already have, open Server Settings > Sharing and select "Add computer". Pick a computer from your SSH
   settings, or write its IP address, username and port. OpenBot looks for OpenBot there, connects it, and
-  installs nothing until you ask for it.
+  installs nothing until you ask for it. You need no terminal: OpenBot checks the SSH
+  key of your runner by itself, and asks you one time to trust a new computer.
 - Give each of your computers its own name and icon in Server Settings > Sharing. Select one of 20 icons
   or upload an image. The model picker shows them.
 - Memories, chats and channels stay on one computer, so all agents share the same knowledge. The

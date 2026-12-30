@@ -1013,4 +1013,9 @@ export const messages = {
   "server.settings.sharingEditComputer": "{name} 편집",
   "server.settings.sharingIconOption": "아이콘 {number}",
   "server.settings.sharingLookFailed": "컴퓨터를 저장할 수 없습니다.",
+  "server.settings.sharingUnknownHost":
+    "{address}에 처음 연결합니다. SSH 키는 {fingerprint}입니다. 내 컴퓨터가 맞을 때만 계속하세요.",
+  "server.settings.sharingChangedHost":
+    "{address}의 SSH 키가 이 컴퓨터가 기억하는 키와 다릅니다. 다시 설치한 뒤에는 정상입니다. 다시 설치하지 않았다면 계속하지 마세요. 새 키는 {fingerprint}입니다.",
+  "server.settings.sharingTrust": "신뢰하고 연결",
 } as const satisfies PartialTranslation<typeof source>;

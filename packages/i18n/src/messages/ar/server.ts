@@ -1171,4 +1171,9 @@ export const messages = {
   "server.settings.sharingEditComputer": "تعديل {name}",
   "server.settings.sharingIconOption": "الأيقونة {number}",
   "server.settings.sharingLookFailed": "تعذّر حفظ الكمبيوتر.",
+  "server.settings.sharingUnknownHost":
+    "هذا أول اتصال بـ {address}. مفتاح SSH الخاص به هو {fingerprint}. تابع فقط إذا كان هذا جهازك.",
+  "server.settings.sharingChangedHost":
+    "مفتاح SSH الخاص بـ {address} ليس المفتاح الذي يتذكره هذا الكمبيوتر. هذا طبيعي بعد إعادة التثبيت. إذا لم تُعد تثبيته فلا تتابع. المفتاح الجديد هو {fingerprint}.",
+  "server.settings.sharingTrust": "الوثوق والاتصال",
 } as const satisfies PartialTranslation<typeof source>;

@@ -98,8 +98,7 @@ channel itself, such as a gap in the events, is a lost link.
   work. With no answer in 2 seconds the connection closes, and its requests continue over WebRTC. A slow link and an upload get more
   time, 15 seconds at most, so a busy connection stays. It opens again after 0.25 seconds. Each failed try doubles the wait, with a
   random part, to 5 minutes at most. A wake, or a runner that comes online, starts a try at once. When the computer
-  refuses the sign-in or its host key is unknown or changed, home does not try again by itself, because many failed sign-ins can
-  lock the user out. Server Settings > Sharing shows the problem and "Try again" (`runners.retrySsh`). A start of the app tries one
+  refuses the sign-in, home does not try again by itself, because many failed sign-ins can lock the user out. Server Settings > Sharing shows the problem and "Try again" (`runners.retrySsh`). A start of the app tries one
   time. A key agent that refuses, for example because it is locked, is not a refused sign-in. Another program can take the port, so the home never sends
   the token: the door proves that it knows the token, and the home signs each request with it. A proof names the port
   and the start of the door, so another program cannot use it at the real door. A signature covers the body and
@@ -110,7 +109,12 @@ channel itself, such as a gap in the events, is a lost link.
   its default shell), so `ssh`
   ends when the home app dies.
 - **Sign-in**: the SSH keys, agent and settings of the user, with `BatchMode`. OpenBot asks for no
-  password and accepts no host key. The errors say what to do in a terminal.
+  password. The errors say what to do in a terminal.
+- **Host key** (`ssh-host-keys.ts`): the known hosts of the user come first. When the key is unknown or changed there, home uses the
+  public host keys that the runner reads from its own `/etc/ssh` and sends in the door answer. This answer comes over the encrypted
+  server connection, so it proves the key better than a user who compares fingerprints. The keys go to files of OpenBot, never to the
+  known hosts of the user. When no runner of the account has the key, `runners.addOverSsh` returns `unknownHost` with the fingerprint,
+  and the user selects "Trust and connect" one time. OpenBot asks there, because an installation sends a server claim.
 - **Add** (`ServerSharingSection.tsx`): Server Settings > Sharing has the runner switch and the computers of the account.
   "Add computer" opens a dialog with the IP address, username and port. `ssh-hosts.ts` reads the suggestions from
   `~/.ssh/config` and `known_hosts`; they stay on this computer. `runners.addOverSsh` with `install: false` looks for a server of

@@ -644,6 +644,7 @@ import {
   runnerSshServers,
 } from "./runner-services";
 import { RUNNER_SSH_FILE, RunnerSsh } from "./runner-ssh/runner-ssh";
+import { readHostKeys } from "./runner-ssh/ssh-host-keys";
 import type { SavedAccounts } from "./saved-accounts";
 import type { ScreenAskFailure, ScreenAskWindowController } from "./screen-ask-window";
 import { ScreenCapturer } from "./screen-capture";
@@ -5108,6 +5109,7 @@ export async function createApplicationServices({
     host: runnerHost,
     store: runnerStore,
     ownerId: () => teamStore.getOwnerMemberId(),
+    hostKeys: () => readHostKeys(),
   });
   await runnerDoor
     .restore()

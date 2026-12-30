@@ -2,4 +2,6 @@
 import type { PartialTranslation } from "../../../message";
 import type { messages as source } from "../../en/error/runner";
 
-export const messages = {} as const satisfies PartialTranslation<typeof source>;
+export const messages = {
+  "error.runner.fileTooLarge": "{path} 超過 100 MB，因此保留在 {name} 上。OpenBot 沒有將它複製到這台電腦。",
+} as const satisfies PartialTranslation<typeof source>;

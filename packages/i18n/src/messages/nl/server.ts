@@ -1054,4 +1054,9 @@ export const messages = {
   "server.settings.sharingEditComputer": "{name} bewerken",
   "server.settings.sharingIconOption": "Pictogram {number}",
   "server.settings.sharingLookFailed": "De computer kon niet worden opgeslagen.",
+  "server.settings.sharingUnknownHost":
+    "Dit is de eerste verbinding met {address}. De SSH-sleutel is {fingerprint}. Ga alleen verder als dit jouw computer is.",
+  "server.settings.sharingChangedHost":
+    "De SSH-sleutel van {address} is niet de sleutel die deze computer kent. Dat is normaal na een nieuwe installatie. Heb je hem niet opnieuw geïnstalleerd, ga dan niet verder. De nieuwe sleutel is {fingerprint}.",
+  "server.settings.sharingTrust": "Vertrouwen en verbinden",
 } as const satisfies PartialTranslation<typeof source>;

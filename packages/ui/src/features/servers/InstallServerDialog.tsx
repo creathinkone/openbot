@@ -1,6 +1,6 @@
 import { AppLogo } from "@openbot/brand";
 import { installServerCommand, type ServerClaim } from "@openbot/contracts/hosted-servers";
-import type { RunnerSshProgress, RunnerSshStage } from "@openbot/contracts/ipc";
+import type { RunnerSshProgress, RunnerSshStage, RunnerUnknownHost } from "@openbot/contracts/ipc";
 import type { AppTextKey } from "@openbot/i18n";
 import { Button, Check, CircleAlert, Dialog, Heading, IconButton, Input, LoaderCircle, Text, X } from "@openbot/ui";
 import { createSignal, Match, onCleanup, onSettled, Show, Switch } from "solid-js";
@@ -13,7 +13,8 @@ export type InstallServerStep = "making" | "waiting" | "starting" | "connected" 
 export interface InstallServerOverSsh {
   progress: RunnerSshProgress | null;
   error: unknown;
-  install: (address: string) => void;
+  unknown: RunnerUnknownHost | null;
+  install: (address: string, trust: string | null) => void;
   cancel: () => void;
 }
 
@@ -177,12 +178,15 @@ export function InstallServerDialog(props: InstallServerDialogProps) {
 function InstallOverSsh(props: { ssh: InstallServerOverSsh }) {
   const { t, errorMessage } = useText();
   const [address, setAddress] = createSignal("");
+  const [asked, setAsked] = createSignal("");
   const busy = () => props.ssh.progress !== null;
+  const unknown = () => (address().trim() === asked() ? props.ssh.unknown : null);
   const failed = () => props.ssh.error !== null && !busy();
   const stage = () => t(SSH_STAGE_TEXT[props.ssh.progress?.stage ?? "checking"]);
   const install = (event: SubmitEvent) => {
     event.preventDefault();
-    if (!busy() && address().trim() !== "") props.ssh.install(address().trim());
+    setAsked(address().trim());
+    if (!busy() && address().trim() !== "") props.ssh.install(address().trim(), unknown()?.fingerprint ?? null);
   };
   return (
     <form class="install-server-block" onSubmit={install}>
@@ -200,7 +204,7 @@ function InstallOverSsh(props: { ssh: InstallServerOverSsh }) {
           when={busy()}
           fallback={
             <Button type="submit" disabled={address().trim() === ""}>
-              {t("server.install.sshInstall")}
+              {t(unknown() ? "server.settings.sharingTrust" : "server.install.sshInstall")}
             </Button>
           }
         >
@@ -216,9 +220,23 @@ function InstallOverSsh(props: { ssh: InstallServerOverSsh }) {
             <Show
               when={failed()}
               fallback={
-                <Text variant="caption" tone="muted">
-                  {t("server.install.sshHint")}
-                </Text>
+                <Show
+                  when={unknown()}
+                  fallback={
+                    <Text variant="caption" tone="muted">
+                      {t("server.install.sshHint")}
+                    </Text>
+                  }
+                >
+                  {(host) => (
+                    <Text>
+                      {t(host().changed ? "server.settings.sharingChangedHost" : "server.settings.sharingUnknownHost", {
+                        address: asked(),
+                        fingerprint: host().fingerprint,
+                      })}
+                    </Text>
+                  )}
+                </Show>
               }
             >
               <Text tone="danger">{errorMessage(props.ssh.error, t("server.install.sshFailed"))}</Text>

@@ -10,7 +10,8 @@ const ERROR_SHOWN = 400;
 const HOST = /^[A-Za-z0-9_][A-Za-z0-9._-]{0,252}$/u;
 const IPV6 = /^[A-Fa-f0-9:.]{2,64}(?:%[A-Za-z0-9_.-]{1,64})?$/u;
 const SIGN_IN_REFUSED = /Permission denied|Too many authentication failures|no such identity/iu;
-const HOST_KEY_REFUSED = /REMOTE HOST IDENTIFICATION HAS CHANGED|Host key verification failed/u;
+const HOST_KEY_CHANGED = "REMOTE HOST IDENTIFICATION HAS CHANGED";
+const HOST_KEY_UNKNOWN = "Host key verification failed";
 const KEY_AGENT_FAILED = /agent refused operation|communication with agent failed/iu;
 const USER = /^[A-Za-z0-9_][A-Za-z0-9._-]{0,63}$/u;
 
@@ -78,12 +79,11 @@ export function sshArguments(target: SshTarget, options: readonly string[], comm
   ];
 }
 
-export function sshProblem(target: SshTarget, output: string): string {
+function sshProblem(target: SshTarget, output: string): string {
   const command = terminalCommand(target);
   const address = sshAddress(target);
-  if (output.includes("REMOTE HOST IDENTIFICATION HAS CHANGED"))
-    return sourceText("error.runner.sshHostKeyChanged", { address });
-  if (output.includes("Host key verification failed")) return sourceText("error.runner.sshHostKey", { command });
+  if (output.includes(HOST_KEY_CHANGED)) return sourceText("error.runner.sshHostKeyChanged", { address });
+  if (output.includes(HOST_KEY_UNKNOWN)) return sourceText("error.runner.sshHostKey", { command });
   if (SIGN_IN_REFUSED.test(output)) return sourceText("error.runner.sshSignIn", { address, command });
   if (/Could not resolve hostname|Name or service not known/iu.test(output))
     return sourceText("error.runner.sshUnknownHost", { address });
@@ -93,8 +93,34 @@ export function sshProblem(target: SshTarget, output: string): string {
   return sourceText("error.runner.sshFailed", { address, detail });
 }
 
-export function sshRefused(output: string): boolean {
-  return HOST_KEY_REFUSED.test(output) || (SIGN_IN_REFUSED.test(output) && !KEY_AGENT_FAILED.test(output));
+export type SshRefusal = "hostKey" | "changedHostKey" | "signIn";
+
+export class SshProblem extends Error {
+  constructor(
+    message: string,
+    readonly refusal: SshRefusal | null,
+  ) {
+    super(message);
+  }
+}
+
+function refusalOf(output: string): SshRefusal | null {
+  if (output.includes(HOST_KEY_CHANGED)) return "changedHostKey";
+  if (output.includes(HOST_KEY_UNKNOWN)) return "hostKey";
+  return SIGN_IN_REFUSED.test(output) && !KEY_AGENT_FAILED.test(output) ? "signIn" : null;
+}
+
+export function sshStopped(target: SshTarget, output: string, wasOpen = false): Effect.Effect<never, RunnerFailure> {
+  const refusal = wasOpen ? null : refusalOf(output);
+  return Effect.fail(new RunnerFailure({ cause: new SshProblem(sshProblem(target, output), refusal) }));
+}
+
+export function refusesHostKey(refusal: SshRefusal | null): refusal is "hostKey" | "changedHostKey" {
+  return refusal === "hostKey" || refusal === "changedHostKey";
+}
+
+export function refusalIn({ cause }: RunnerFailure): SshRefusal | null {
+  return cause instanceof SshProblem ? cause.refusal : null;
 }
 
 export function sshFailed(problem: string): Effect.Effect<never, RunnerFailure> {

@@ -1079,4 +1079,9 @@ export const messages = {
   "server.settings.sharingEditComputer": "עריכת {name}",
   "server.settings.sharingIconOption": "סמל {number}",
   "server.settings.sharingLookFailed": "לא ניתן היה לשמור את המחשב.",
+  "server.settings.sharingUnknownHost":
+    "זה החיבור הראשון אל {address}. מפתח ה-SSH שלו הוא {fingerprint}. יש להמשיך רק אם זה המחשב שלך.",
+  "server.settings.sharingChangedHost":
+    "מפתח ה-SSH של {address} אינו המפתח שהמחשב הזה זוכר. זה תקין אחרי התקנה מחדש. אם לא התקנת אותו מחדש, אין להמשיך. המפתח החדש הוא {fingerprint}.",
+  "server.settings.sharingTrust": "מתן אמון וחיבור",
 } as const satisfies PartialTranslation<typeof source>;

@@ -1012,4 +1012,9 @@ export const messages = {
   "server.settings.sharingEditComputer": "{name} öğesini düzenle",
   "server.settings.sharingIconOption": "Simge {number}",
   "server.settings.sharingLookFailed": "Bilgisayar kaydedilemedi.",
+  "server.settings.sharingUnknownHost":
+    "Bu, {address} adresine ilk bağlantı. SSH anahtarı: {fingerprint}. Yalnızca bu senin bilgisayarınsa devam et.",
+  "server.settings.sharingChangedHost":
+    "{address} adresinin SSH anahtarı, bu bilgisayarın hatırladığı anahtar değil. Yeniden kurulumdan sonra bu normaldir. Yeniden kurmadıysan devam etme. Yeni anahtar: {fingerprint}.",
+  "server.settings.sharingTrust": "Güven ve bağlan",
 } as const satisfies PartialTranslation<typeof source>;

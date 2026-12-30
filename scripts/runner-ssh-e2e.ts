@@ -145,7 +145,12 @@ async function startSshd(root: string) {
 const noFault: (path: string) => Error | null = () => null;
 
 async function newWorld(name: string) {
-  const world = await runnerWorld(name, { enabled: () => true, role: () => "owner" });
+  const reported: { hostKeys: string[] } = { hostKeys: [] };
+  const world = await runnerWorld(name, {
+    enabled: () => true,
+    role: () => "owner",
+    hostKeys: () => reported.hostKeys,
+  });
   const sshd = await startSshd(world.root);
   await run(world.runnerStore.setEnabled(true));
   const link = newLink();
@@ -258,6 +263,7 @@ async function newWorld(name: string) {
   return {
     ...world,
     sshd,
+    reported,
     link,
     state,
     ssh,
@@ -281,7 +287,7 @@ const problemOf = async (effect: Effect.Effect<object | string | null, RunnerFai
 };
 
 async function addedTo(ssh: RunnerSsh, { install }: { install: boolean }): Promise<string> {
-  const added = await run(ssh.add({ address: "vps", install }));
+  const added = await run(ssh.add({ address: "vps", install, trust: null }));
   return added.state === "added" ? added.serverId : added.state;
 }
 
@@ -471,28 +477,65 @@ async function refusedSignIn({ ssh, sshd, link }: World): Promise<void> {
   await run(ssh.connect(RUNNER_ID, "vps"));
   await until(() => ssh.isUp(RUNNER_ID));
   ssh.serversChanged();
-  for (const [name, file, refusal, accepted] of [
-    ["sign-in", "authorized_keys", readFileSync(sshd.file("stranger.pub")), readFileSync(sshd.file("client.pub"))],
-    ["host key", "known_hosts", "", readFileSync(sshd.file("known_hosts"))],
-  ] as const) {
-    writeFileSync(sshd.file(file), refusal);
-    for (const child of sshd.children) child.kill("SIGKILL");
-    check(`a refused ${name} is reported`, await until(() => ssh.list()[0]?.refused === true), ssh.list());
-    const { count } = sshd.launched;
-    ssh.wake();
-    setLink(link, false);
-    ssh.serversChanged();
-    setLink(link, true);
-    ssh.serversChanged();
-    await until(() => sshd.launched.count > count, 3_000);
-    check(`home does not try again by itself after a refused ${name}`, sshd.launched.count === count);
-    ssh.retry(RUNNER_ID);
-    const again = await until(() => sshd.launched.count === count + 1 && ssh.list()[0]?.refused === true);
-    check(`"Try again" tries one time after a refused ${name}`, again, ssh.list());
-    writeFileSync(sshd.file(file), accepted);
-    ssh.retry(RUNNER_ID);
-    check(`"Try again" connects when the ${name} is good`, await until(() => ssh.isUp(RUNNER_ID)), ssh.list());
-  }
+  writeFileSync(sshd.file("authorized_keys"), readFileSync(sshd.file("stranger.pub")));
+  for (const child of sshd.children) child.kill("SIGKILL");
+  check("a refused sign-in is reported", await until(() => ssh.list()[0]?.refused === true), ssh.list());
+  const { count } = sshd.launched;
+  ssh.wake();
+  setLink(link, false);
+  ssh.serversChanged();
+  setLink(link, true);
+  ssh.serversChanged();
+  await until(() => sshd.launched.count > count, 3_000);
+  check("home does not try again by itself after a refused sign-in", sshd.launched.count === count);
+  ssh.retry(RUNNER_ID);
+  const again = await until(() => sshd.launched.count === count + 1 && ssh.list()[0]?.refused === true);
+  check('"Try again" tries one time after a refused sign-in', again, ssh.list());
+  writeFileSync(sshd.file("authorized_keys"), readFileSync(sshd.file("client.pub")));
+  ssh.retry(RUNNER_ID);
+  check('"Try again" connects when the sign-in is good', await until(() => ssh.isUp(RUNNER_ID)), ssh.list());
+}
+
+const keyIn = (file: string): string => readFileSync(file, "utf8").split(" ").slice(0, 2).join(" ");
+
+async function reportedHostKey({ ssh, sshd, state, reported }: World): Promise<void> {
+  reported.hostKeys = [keyIn(sshd.file("host.pub"))];
+  const added = await run(ssh.add({ address: "unknown", install: false, trust: null }));
+  check("a runner with an unknown host key is added with no question", added.state === "added", added);
+  check("it connects over SSH", await until(() => ssh.isUp(RUNNER_ID)), ssh.list());
+  check("the known hosts of the user stay as they are", readFileSync(sshd.file("empty_hosts"), "utf8") === "");
+  await run(ssh.connect(RUNNER_ID, "vps"));
+  await until(() => ssh.isUp(RUNNER_ID));
+  const known = readFileSync(sshd.file("known_hosts"), "utf8");
+  const changed = known.replace(keyIn(sshd.file("host.pub")), keyIn(sshd.file("stranger.pub")));
+  writeFileSync(sshd.file("known_hosts"), changed);
+  for (const child of sshd.children) child.kill("SIGKILL");
+  await until(() => !ssh.isUp(RUNNER_ID));
+  check("a changed host key that the runner confirms connects by itself", await until(() => ssh.isUp(RUNNER_ID)));
+  reported.hostKeys = [keyIn(sshd.file("stranger.pub"))];
+  const opened = state.doorsOpened;
+  await run(ssh.disconnect(RUNNER_ID));
+  const wrong = await problemOf(ssh.connect(RUNNER_ID, "vps"));
+  check("a host key that the runner does not have is refused", wrong.includes("changed"), wrong);
+  check("home asked the runner for its keys", state.doorsOpened > opened);
+  check("it is not saved", ssh.list().length === 0);
+}
+
+async function newHostKey({ ssh, sshd }: World): Promise<void> {
+  const add = (trust: string | null) => run(ssh.add({ address: "unknown", install: false, trust }));
+  const listed = execFileSync("ssh-keygen", ["-lf", sshd.file("host.pub")], { encoding: "utf8" }).split(" ")[1];
+  const asked = await add(null);
+  check(
+    "a new computer asks for trust and shows its key",
+    asked.state === "unknownHost" && asked.fingerprint === listed && !asked.changed,
+    asked,
+  );
+  check("another key is not trusted", (await add("SHA256:other")).state === "unknownHost" && ssh.list().length === 0);
+  check("a trusted computer is added", (await add(listed ?? "")).state === "added");
+  check("it connects over SSH after the trust", await until(() => ssh.isUp(RUNNER_ID)), ssh.list());
+  for (const child of sshd.children) child.kill("SIGKILL");
+  await until(() => !ssh.isUp(RUNNER_ID));
+  check("it needs the trust only one time", await until(() => ssh.isUp(RUNNER_ID)), ssh.list());
 }
 
 async function backOnline({ ssh, sshd, link }: World): Promise<void> {
@@ -587,7 +630,7 @@ async function takenPort({ ssh, link, door, runnerStore, host, start, gate, open
   );
   check("a forged answer does not end the run", agent.child.exitCode === null && agent.child.signalCode === null);
   await other.close();
-  const again = new RunnerDoor({ host, store: runnerStore, ownerId: () => "owner" });
+  const again = new RunnerDoor({ host, store: runnerStore, ownerId: () => "owner", hostKeys: async () => [] });
   await again.restore();
   openGate("taken");
   await agent.lines.until("the real end", 30_000);
@@ -634,7 +677,11 @@ async function badAnswers({ ssh, link, state, door, runnerStore, start, gate, op
   const failure = failureOf(overSshAgent.child);
   state.fault = () => new RemoteProtocolError("protocol_error", "A saved issue.");
   door.close();
-  const other = await listenAs(port, () => ({ output: "none" }), { port, token: state.tokens.at(-1) ?? "" });
+  const other = await listenAs(port, () => ({ output: "none" }), {
+    port,
+    token: state.tokens.at(-1) ?? "",
+    hostKeys: [],
+  });
   const message = await failure;
   check(
     "an answer over SSH that home cannot read ends the run",
@@ -668,7 +715,7 @@ async function doors({ ssh, link, state, door, runnerStore, host, service }: Wor
       );
   });
   await new Promise<void>((done) => other.listen(port, "127.0.0.1", done));
-  const moved = new RunnerDoor({ host, store: runnerStore, ownerId: () => "owner" });
+  const moved = new RunnerDoor({ host, store: runnerStore, ownerId: () => "owner", hostKeys: async () => [] });
   await moved.restore();
   check("a runner whose port is taken uses another port", runnerStore.doorPort !== port);
   const opened = state.doorsOpened;
@@ -717,7 +764,7 @@ async function doors({ ssh, link, state, door, runnerStore, host, service }: Wor
   moved.close();
 
   let owner = "owner";
-  const sold = new RunnerDoor({ host, store: runnerStore, ownerId: () => owner });
+  const sold = new RunnerDoor({ host, store: runnerStore, ownerId: () => owner, hostKeys: async () => [] });
   const { port: soldPort, token } = await sold.open("home-1");
   const sayHello = () => fetch(`http://127.0.0.1:${soldPort}/hello?home=home-1&nonce=${NONCE}`);
   const hello = () => sayHello().then(({ status }) => status);
@@ -798,7 +845,7 @@ async function changes({ ssh, sshd, link }: World): Promise<void> {
 async function otherAccount({ ssh, sshd, state }: World): Promise<void> {
   writeFileSync(sshd.file("probe"), "linux root installed yes");
   state.foreign = true;
-  const problem = await problemOf(ssh.add({ address: "vps", install: true }));
+  const problem = await problemOf(ssh.add({ address: "vps", install: true, trust: null }));
   check("a server of another account has a clear problem", problem.includes("is not one of your"), problem);
 }
 
@@ -814,15 +861,15 @@ async function install({ ssh, sshd, state, homeData }: World): Promise<void> {
   const stages: string[] = [];
   ssh.onProgress(({ stage, detail }) => stages.push(`${stage}${detail ? ` ${detail}` : ""}`));
   writeFileSync(sshd.file("probe"), "linux none none no");
-  const sudo = await problemOf(ssh.add({ address: "vps", install: true }));
+  const sudo = await problemOf(ssh.add({ address: "vps", install: true, trust: null }));
   check("a user with no sudo gets a clear problem", sudo.includes("sudo with no password"), sudo);
   writeFileSync(sshd.file("probe"), "other root none no");
-  const system = await problemOf(ssh.add({ address: "vps", install: true }));
+  const system = await problemOf(ssh.add({ address: "vps", install: true, trust: null }));
   check("a computer that is not Linux gets a clear problem", system.includes("Linux with systemd"), system);
   check("a computer that cannot get OpenBot uses no claim", state.claims === 0, state.claims);
   writeFileSync(sshd.file("probe"), "linux sudo none no");
   writeFileSync(sshd.file("install-fails"), "");
-  const disk = await problemOf(ssh.add({ address: "vps", install: true }));
+  const disk = await problemOf(ssh.add({ address: "vps", install: true, trust: null }));
   check("the problem of the installer shows", disk.includes("The disk is full."), disk);
   execFileSync("rm", [sshd.file("install-fails")]);
   stages.length = 0;
@@ -863,6 +910,8 @@ const scenarios = {
   frozenRequest,
   backOnline,
   refusedSignIn,
+  reportedHostKey,
+  newHostKey,
   doors,
   takenPort,
   badAnswers,

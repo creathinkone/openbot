@@ -54,7 +54,11 @@ function parseSshInput(value: unknown): ConnectRunnerSshInput {
 
 function parseSshAdd(value: unknown): AddRunnerSshInput {
   if (!isObject(value)) throw new Error(sourceText("error.runner.sshAddress"));
-  return { address: parseSshText(value.address), install: value.install === true };
+  return {
+    address: parseSshText(value.address),
+    install: value.install === true,
+    trust: value.trust ? parseSshText(value.trust) : null,
+  };
 }
 
 export function runnerIpcHandlers({

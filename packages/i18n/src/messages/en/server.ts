@@ -1150,4 +1150,9 @@ export const messages = defineMessages("server", {
   "server.settings.sharingEditComputer": "Edit {name}",
   "server.settings.sharingIconOption": "Icon {number}",
   "server.settings.sharingLookFailed": "Could not save the computer.",
+  "server.settings.sharingUnknownHost":
+    "This is the first connection to {address}. Its SSH key is {fingerprint}. Continue only if this is your computer.",
+  "server.settings.sharingChangedHost":
+    "The SSH key of {address} is not the one this computer remembers. That is normal after a new installation. If you did not reinstall it, do not continue. The new key is {fingerprint}.",
+  "server.settings.sharingTrust": "Trust and connect",
 });

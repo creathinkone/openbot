@@ -1061,4 +1061,9 @@ export const messages = {
   "server.settings.sharingEditComputer": "Изменить: {name}",
   "server.settings.sharingIconOption": "Значок {number}",
   "server.settings.sharingLookFailed": "Не удалось сохранить компьютер.",
+  "server.settings.sharingUnknownHost":
+    "Это первое подключение к {address}. Его SSH-ключ: {fingerprint}. Продолжайте, только если это ваш компьютер.",
+  "server.settings.sharingChangedHost":
+    "SSH-ключ {address} отличается от того, который помнит этот компьютер. Это нормально после переустановки. Если вы его не переустанавливали, не продолжайте. Новый ключ: {fingerprint}.",
+  "server.settings.sharingTrust": "Доверять и подключить",
 } as const satisfies PartialTranslation<typeof source>;

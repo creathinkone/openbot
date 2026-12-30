@@ -1,4 +1,7 @@
 import type { PartialTranslation } from "../../../message";
 import type { messages as source } from "../../en/error/runner";
 
-export const messages = {} as const satisfies PartialTranslation<typeof source>;
+export const messages = {
+  "error.runner.fileTooLarge":
+    "{path}은(는) 100MB를 초과하므로 {name}에 남아 있습니다. OpenBot이 이 컴퓨터로 복사하지 않았습니다.",
+} as const satisfies PartialTranslation<typeof source>;

@@ -1,7 +1,14 @@
-import type { AddRunnerSshInput, RunnerSshAdded, RunnerSshProgress, RunnerSshRoute } from "@openbot/contracts/ipc";
+import { dirname, join } from "node:path";
+import type {
+  AddRunnerSshInput,
+  RunnerSshAdded,
+  RunnerSshProgress,
+  RunnerSshRoute,
+  RunnerUnknownHost,
+} from "@openbot/contracts/ipc";
 import { type DynamicRecord, isDynamicRecord, isNumber, isString } from "@openbot/contracts/runtime-values";
 import { decodeRunnerSharing, RUNNER_SHARING_ROUTES } from "@openbot/contracts/team-protocol/runner-choices-v1";
-import { decodeRunnerDoorAnswer, RUNNER_ROUTES } from "@openbot/contracts/team-protocol/runner-v1";
+import { decodeRunnerDoorAnswer, isRunnerHostKey, RUNNER_ROUTES } from "@openbot/contracts/team-protocol/runner-v1";
 import { sourceText } from "@openbot/i18n/source";
 import { createOpenBotLogger, toLogValue } from "@openbot/logging";
 import { Effect, Fiber, Result, Semaphore } from "effect";
@@ -9,11 +16,22 @@ import { writeJsonFileAtomically } from "../../backend/atomic-json-file";
 import { type RunnerFailure, runnerSync, toRunnerFailure } from "../../backend/runners/runner-failure";
 import { readVersionedJsonFile, type VersionedJsonFormat } from "../../backend/versioned-json-store";
 import type { SecretStorageCipher } from "../secret-storage-cipher";
-import { launchSsh, parseSshAddress, type SshLaunch, type SshTarget, sshAddress, sshFailed } from "./ssh-command";
-import { installOpenBot, probeComputer } from "./ssh-install";
+import {
+  launchSsh,
+  parseSshAddress,
+  refusalIn,
+  refusesHostKey,
+  type SshLaunch,
+  type SshTarget,
+  sshAddress,
+  sshFailed,
+} from "./ssh-command";
+import { hostKeyFingerprint, SshHostKeys } from "./ssh-host-keys";
+import { installOpenBot, probeComputer, type SshComputer } from "./ssh-install";
 import { type SshDoor, SshTunnel } from "./ssh-tunnel";
 
 export const RUNNER_SSH_FILE = "openbot-runner-ssh-v1.json";
+const HOST_KEYS_FOLDER = "runner-ssh-host-keys";
 
 const logger = createOpenBotLogger("runner-ssh");
 const TRIAL_MS = 75_000;
@@ -23,6 +41,12 @@ const ONLINE_LIMIT_MS = 4 * 60_000;
 const ONLINE_POLL_MS = 3_000;
 const KNOWN_SERVER_LIMIT_MS = 45_000;
 const DIRECTORY_REFRESH_MS = 8_000;
+
+interface ReachedComputer {
+  readonly computer: SshComputer;
+  readonly launch: SshLaunch;
+  readonly hostKeys: readonly string[];
+}
 
 interface SavedRoute {
   readonly address: string;
@@ -77,6 +101,7 @@ interface Route {
 export class RunnerSsh {
   readonly #options: RunnerSshOptions;
   readonly #launch: SshLaunch;
+  readonly #hostKeys: SshHostKeys;
   readonly #routes = new Map<string, Route>();
   readonly #listeners = new Set<() => void>();
   readonly #progressListeners = new Set<(progress: RunnerSshProgress) => void>();
@@ -91,6 +116,7 @@ export class RunnerSsh {
   constructor(options: RunnerSshOptions) {
     this.#options = options;
     this.#launch = options.launch ?? launchSsh;
+    this.#hostKeys = new SshHostKeys(join(dirname(options.path), HOST_KEYS_FOLDER), this.#launch);
     this.#writePath = options.path;
   }
 
@@ -207,22 +233,24 @@ export class RunnerSsh {
 
   readonly #add = Effect.fn("RunnerSsh.add")(function* (
     this: RunnerSsh,
-    { address, install }: AddRunnerSshInput,
+    { address, install, trust }: AddRunnerSshInput,
   ): Effect.fn.Return<RunnerSshAdded, RunnerFailure> {
     const target = yield* readTarget(address);
     this.#progress("checking");
-    const computer = yield* probeComputer(this.#launch, target);
+    const reached = yield* this.#reach(target, trust);
+    if ("fingerprint" in reached) return { state: "unknownHost", ...reached };
+    const { computer, launch, hostKeys } = reached;
     let onlineBy = Date.now() + KNOWN_SERVER_LIMIT_MS;
     const known = new Set(this.#options.servers().map(({ id }) => id));
     const tried = new Set<string>();
-    const existing = yield* this.#identify(target, known, tried);
-    if (existing) return yield* this.#adopt(existing, target);
+    const existing = yield* this.#identify(target, known, tried, hostKeys);
+    if (existing) return yield* this.#adopt(existing, target, hostKeys);
     if (!install && !computer.installed) return { state: "notInstalled" };
     if (!install && computer.system === "linux" && computer.signedIn === false) return { state: "signedOut" };
     if (install && !computer.signedIn && (computer.system === "linux" || !computer.installed)) {
       this.#progress("installing");
       yield* installOpenBot({
-        launch: this.#launch,
+        launch,
         target,
         computer,
         name: target.host,
@@ -236,8 +264,8 @@ export class RunnerSsh {
     const refreshedBy = Date.now() + DIRECTORY_REFRESH_MS;
     for (;;) {
       this.#options.refreshServers();
-      const found = yield* this.#identify(target, known, tried);
-      if (found) return yield* this.#adopt(found, target);
+      const found = yield* this.#identify(target, known, tried, hostKeys);
+      if (found) return yield* this.#adopt(found, target, hostKeys);
       const connecting = this.#options.servers().some(({ online }) => !online);
       const notMine = computer.signedIn !== false && !connecting && Date.now() >= refreshedBy;
       if (notMine || Date.now() >= onlineBy)
@@ -250,12 +278,49 @@ export class RunnerSsh {
     }
   });
 
-  readonly #adopt = Effect.fn("RunnerSsh.adopt")(function* (this: RunnerSsh, serverId: string, target: SshTarget) {
+  readonly #reach = Effect.fn("RunnerSsh.reach")(function* (
+    this: RunnerSsh,
+    target: SshTarget,
+    trust: string | null,
+  ): Effect.fn.Return<ReachedComputer | RunnerUnknownHost, RunnerFailure> {
+    const probe = (launch: SshLaunch) => probeComputer(launch, target);
+    const usual = yield* Effect.result(probe(this.#launch));
+    if (Result.isSuccess(usual)) return { computer: usual.success, launch: this.#launch, hostKeys: [] };
+    const refusal = refusalIn(usual.failure);
+    if (!refusesHostKey(refusal)) return yield* usual.failure;
+    const ready = this.#options.servers().filter(({ online, supported }) => online && supported);
+    const doors = yield* Effect.forEach(ready, ({ id }) => Effect.result(this.#openTrialDoor(id)), {
+      concurrency: "unbounded",
+    });
+    const reported = doors.flatMap((door) => (Result.isSuccess(door) ? door.success.hostKeys : []));
+    if (reported.length > 0) {
+      const launch = yield* this.#hostKeys.only(reported);
+      const known = yield* Effect.result(probe(launch));
+      if (Result.isSuccess(known)) return { computer: known.success, launch, hostKeys: [] };
+      if (!refusesHostKey(refusalIn(known.failure))) return yield* known.failure;
+    }
+    const { answer: computer, key } = yield* this.#hostKeys.seenBy(probe);
+    if (key === null) return yield* usual.failure;
+    const fingerprint = hostKeyFingerprint(key);
+    if (trust !== fingerprint) return { fingerprint, changed: refusal === "changedHostKey" };
+    return { computer, launch: yield* this.#hostKeys.only([key]), hostKeys: [key] };
+  });
+
+  readonly #adopt = Effect.fn("RunnerSsh.adopt")(function* (
+    this: RunnerSsh,
+    serverId: string,
+    target: SshTarget,
+    hostKeys: readonly string[],
+  ) {
     this.#progress("connecting");
     yield* this.#options.request(serverId, RUNNER_SHARING_ROUTES.set, { enabled: true }, decodeRunnerSharing);
     yield* this.#changing(
       serverId,
-      this.#openDoor(serverId).pipe(Effect.flatMap((door) => this.#replace(serverId, target, door))),
+      this.#openDoor(serverId).pipe(
+        Effect.flatMap((door) =>
+          this.#replace(serverId, target, { ...door, hostKeys: [...door.hostKeys, ...hostKeys] }),
+        ),
+      ),
     );
     return { state: "added", serverId } satisfies RunnerSshAdded;
   });
@@ -272,13 +337,16 @@ export class RunnerSsh {
     target: SshTarget,
     known: ReadonlySet<string>,
     tried: Set<string>,
+    hostKeys: readonly string[],
   ) {
     for (const { id, online, supported } of this.#options.servers()) {
       if (!online || !supported || tried.has(id)) continue;
       const door = yield* Effect.result(this.#openTrialDoor(id));
       if (Result.isFailure(door)) continue;
       if (known.has(id)) tried.add(id);
-      const answered = yield* Effect.result(this.#try(target, door.success));
+      const answered = yield* Effect.result(
+        this.#try(target, { ...door.success, hostKeys: [...door.success.hostKeys, ...hostKeys] }),
+      );
       if (Result.isSuccess(answered)) return id;
     }
     return null;
@@ -306,6 +374,7 @@ export class RunnerSsh {
       target,
       homeId: this.#options.homeId(),
       launch: this.#launch,
+      launchOnlyFor: (keys) => this.#hostKeys.only(keys),
       door: () => door,
       doorRefused: () => Effect.succeed(false),
       changed: () => undefined,
@@ -344,6 +413,7 @@ export class RunnerSsh {
         target,
         homeId: this.#options.homeId(),
         launch: this.#launch,
+        launchOnlyFor: (keys) => this.#hostKeys.only(keys),
         door: () => route.door,
         doorRefused: () => this.#renewDoor(serverId, route),
         changed: () => this.#changed(),
@@ -379,7 +449,11 @@ export class RunnerSsh {
     try {
       const value = JSON.parse(this.#options.cipher.decrypt(Buffer.from(door, "base64")));
       return isDynamicRecord(value) && isNumber(value.port) && isString(value.token)
-        ? { port: value.port, token: value.token }
+        ? {
+            port: value.port,
+            token: value.token,
+            hostKeys: Array.isArray(value.hostKeys) ? value.hostKeys.filter(isRunnerHostKey) : [],
+          }
         : null;
     } catch {
       return null;
@@ -390,10 +464,10 @@ export class RunnerSsh {
     this: RunnerSsh,
     serverId: string,
     address: string,
-    { port, token }: SshDoor,
+    { port, token, hostKeys }: SshDoor,
   ) {
     const door = yield* runnerSync(() =>
-      this.#options.cipher.encrypt(JSON.stringify({ port, token })).toString("base64"),
+      this.#options.cipher.encrypt(JSON.stringify({ port, token, hostKeys })).toString("base64"),
     );
     this.#saved.set(serverId, { address, door });
     yield* this.#save();

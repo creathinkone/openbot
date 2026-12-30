@@ -995,4 +995,9 @@ export const messages = {
   "server.settings.sharingEditComputer": "編輯 {name}",
   "server.settings.sharingIconOption": "圖示 {number}",
   "server.settings.sharingLookFailed": "無法儲存這台電腦。",
+  "server.settings.sharingUnknownHost":
+    "這是首次連線 {address}。它的 SSH 金鑰是 {fingerprint}。僅當這是你的電腦時才繼續。",
+  "server.settings.sharingChangedHost":
+    "{address} 的 SSH 金鑰與這台電腦記住的不同。重新安裝後這是正常的。如果你沒有重新安裝，請不要繼續。新金鑰是 {fingerprint}。",
+  "server.settings.sharingTrust": "信任並連線",
 } as const satisfies PartialTranslation<typeof source>;

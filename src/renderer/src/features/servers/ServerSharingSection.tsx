@@ -76,10 +76,7 @@ const STAGE_TEXT: Readonly<Record<RunnerSshStage, AppTextKey>> = {
   connecting: "server.install.sshConnecting",
 };
 
-interface MissingOpenBot {
-  state: Exclude<RunnerSshAdded["state"], "added">;
-  address: string;
-}
+type MissingOpenBot = Exclude<RunnerSshAdded, { state: "added" }> & { address: string };
 
 interface SharingState {
   sharing: RunnerSharing | null;
@@ -147,6 +144,7 @@ export function createServerSharingSection(
   const { props, local, busy, run } = host;
   const [state, setState] = createStore<SharingState>(newState());
   let request = 0;
+  let trusted: string | null = null;
 
   const available = () =>
     Boolean(props.runner) && (local() || serverSupportsCapability(props.server, RUNNER_CAPABILITY));
@@ -269,11 +267,12 @@ export function createServerSharingSection(
     );
   }
 
-  async function connect(address: string, install: boolean): Promise<void> {
+  async function connect(address: string, install: boolean, trust: string | null = null): Promise<void> {
     const calls = props.runner;
     const serverId = props.server.id;
     if (!calls || state.progress !== null) return;
     const adds = local();
+    trusted = trust;
     const current = ++request;
     setState((draft) => {
       draft.problem = null;
@@ -288,7 +287,7 @@ export function createServerSharingSection(
     });
     try {
       const added: RunnerSshAdded = adds
-        ? await calls.addOverSsh({ address, install })
+        ? await calls.addOverSsh({ address, install, trust })
         : { state: "added", serverId: (await calls.connectSsh({ serverId, address })).serverId };
       if (current !== request) return;
       const routes = await calls.sshRoutes();
@@ -299,7 +298,7 @@ export function createServerSharingSection(
         draft.routes = routes;
         draft.computers = computers;
         draft.adding = added.state !== "added";
-        draft.missing = added.state === "added" ? null : { state: added.state, address };
+        draft.missing = added.state === "added" ? null : { ...added, address };
       });
       if (added.state === "added")
         actionToast.success(
@@ -473,15 +472,30 @@ export function createServerSharingSection(
     const working = () => state.progress !== null;
     const title = () => t(local() ? "server.settings.sharingAddComputer" : "server.settings.sharingAdd");
     const stage = () => t(STAGE_TEXT[state.progress?.stage ?? "checking"]);
+    const missingText = (missing: MissingOpenBot) => {
+      const { address } = missing;
+      if (missing.state === "unknownHost")
+        return t(missing.changed ? "server.settings.sharingChangedHost" : "server.settings.sharingUnknownHost", {
+          address,
+          fingerprint: missing.fingerprint,
+        });
+      return t(
+        missing.state === "signedOut" ? "server.settings.sharingSignedOut" : "server.settings.sharingNotInstalled",
+        { address },
+      );
+    };
     const submitLabel = () => {
       if (state.missing === null) return t("server.settings.runnerSshConnect");
+      if (state.missing.state === "unknownHost") return t("server.settings.sharingTrust");
       return t(
         state.missing.state === "signedOut" ? "server.settings.sharingSignIn" : "server.settings.sharingInstall",
       );
     };
     const submit = (event: SubmitEvent) => {
       event.preventDefault();
-      if (state.missing) void connect(state.missing.address, true);
+      const { missing } = state;
+      if (missing?.state === "unknownHost") void connect(missing.address, false, missing.fingerprint);
+      else if (missing) void connect(missing.address, true, trusted);
       else if (state.host.trim() !== "") void connect(sshAddress(state), false);
     };
     const paste = (event: ClipboardEvent) => {
@@ -598,14 +612,7 @@ export function createServerSharingSection(
                     {(missing) => (
                       <Alert role="status">
                         <AlertContent>
-                          <AlertDescription>
-                            {t(
-                              missing().state === "signedOut"
-                                ? "server.settings.sharingSignedOut"
-                                : "server.settings.sharingNotInstalled",
-                              { address: missing().address },
-                            )}
-                          </AlertDescription>
+                          <AlertDescription>{missingText(missing())}</AlertDescription>
                         </AlertContent>
                       </Alert>
                     )}

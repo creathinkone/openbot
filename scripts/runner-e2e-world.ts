@@ -199,6 +199,7 @@ export async function runnerWorld(
     claudeDirectory?: string;
     variables?: Readonly<Record<string, string>>;
     program?(root: string): string;
+    hostKeys?(): string[];
   },
 ) {
   const root = realpathSync(mkdtempSync(join(tmpdir(), `openbot-${name}-`)));
@@ -233,7 +234,12 @@ export async function runnerWorld(
   };
   const runnerStore = new RunnerStore(join(root, "office", "openbot-runners-v1.json"));
   await run(runnerStore.initialize());
-  const door = new RunnerDoor({ host, store: runnerStore, ownerId: () => "owner" });
+  const door = new RunnerDoor({
+    host,
+    store: runnerStore,
+    ownerId: () => "owner",
+    hostKeys: async () => options.hostKeys?.() ?? [],
+  });
   await door.restore();
   const server = await serveRunner(() => current, options.role, door);
   const address = server.address();

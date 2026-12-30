@@ -23,6 +23,7 @@ export const RUNNER_ROUTES = {
 
 export const RUNNER_LIMITS = {
   forgottenSessions: 500,
+  hostKeys: 10,
   id: 128,
   path: 4_096,
   arguments: 512,
@@ -68,7 +69,7 @@ export type RunnerOpenAnswer = {
 };
 
 export type RunnerDoorRequest = { homeId: string; trial: boolean };
-export type RunnerDoorAnswer = { port: number; token: string };
+export type RunnerDoorAnswer = { port: number; token: string; hostKeys: string[] };
 
 export type RunnerLaunchFile = { token: string; text: string };
 
@@ -241,9 +242,21 @@ export function decodeRunnerDoorRequest(value: unknown): RunnerDoorRequest {
   return { homeId: identifier(door.homeId), trial: flag(door.trial) };
 }
 
+const HOST_KEY = /^[a-z0-9@.-]{1,64} [A-Za-z0-9+/]{1,4096}={0,2}$/u;
+
+export function isRunnerHostKey(value: unknown): value is string {
+  return isString(value) && HOST_KEY.test(value);
+}
+
 export function decodeRunnerDoorAnswer(value: unknown): RunnerDoorAnswer {
   const door = record(value);
-  return { port: whole(door.port, 1, 65_535), token: identifier(door.token) };
+  return {
+    port: whole(door.port, 1, 65_535),
+    token: identifier(door.token),
+    hostKeys: Array.isArray(door.hostKeys)
+      ? door.hostKeys.filter(isRunnerHostKey).slice(0, RUNNER_LIMITS.hostKeys)
+      : [],
+  };
 }
 
 export function decodeRunnerStartRequest(value: unknown): RunnerStartRequest {

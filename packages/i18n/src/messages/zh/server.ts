@@ -994,4 +994,9 @@ export const messages = {
   "server.settings.sharingEditComputer": "编辑 {name}",
   "server.settings.sharingIconOption": "图标 {number}",
   "server.settings.sharingLookFailed": "无法保存这台电脑。",
+  "server.settings.sharingUnknownHost":
+    "这是首次连接 {address}。它的 SSH 密钥是 {fingerprint}。仅当这是你的电脑时才继续。",
+  "server.settings.sharingChangedHost":
+    "{address} 的 SSH 密钥与这台电脑记住的不同。重新安装后这是正常的。如果你没有重新安装，请不要继续。新密钥是 {fingerprint}。",
+  "server.settings.sharingTrust": "信任并连接",
 } as const satisfies PartialTranslation<typeof source>;

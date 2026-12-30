@@ -994,4 +994,9 @@ export const messages = {
   "server.settings.sharingEditComputer": "{name} を編集",
   "server.settings.sharingIconOption": "アイコン {number}",
   "server.settings.sharingLookFailed": "コンピュータを保存できませんでした。",
+  "server.settings.sharingUnknownHost":
+    "{address} への初めての接続です。SSH キーは {fingerprint} です。自分のコンピュータの場合だけ続けてください。",
+  "server.settings.sharingChangedHost":
+    "{address} の SSH キーは、このコンピュータが記憶しているものと違います。再インストール後なら正常です。再インストールしていない場合は続けないでください。新しいキーは {fingerprint} です。",
+  "server.settings.sharingTrust": "信頼して接続",
 } as const satisfies PartialTranslation<typeof source>;

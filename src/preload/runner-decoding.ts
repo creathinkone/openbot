@@ -108,6 +108,8 @@ export function decodeRunnerSshRoutes(value: unknown): RunnerSshRoute[] {
 export function decodeRunnerSshAdded(value: unknown): RunnerSshAdded {
   if (!isDynamicRecord(value)) return invalid();
   if (value.state === "notInstalled" || value.state === "signedOut") return { state: value.state };
+  if (value.state === "unknownHost" && isString(value.fingerprint) && isBoolean(value.changed))
+    return { state: "unknownHost", fingerprint: value.fingerprint, changed: value.changed };
   return value.state === "added" && isString(value.serverId) ? { state: "added", serverId: value.serverId } : invalid();
 }
 

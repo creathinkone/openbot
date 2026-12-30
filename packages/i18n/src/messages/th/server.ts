@@ -1022,4 +1022,9 @@ export const messages = {
   "server.settings.sharingEditComputer": "แก้ไข {name}",
   "server.settings.sharingIconOption": "ไอคอน {number}",
   "server.settings.sharingLookFailed": "บันทึกคอมพิวเตอร์ไม่ได้",
+  "server.settings.sharingUnknownHost":
+    "นี่คือการเชื่อมต่อครั้งแรกกับ {address} คีย์ SSH คือ {fingerprint} ดำเนินการต่อเฉพาะเมื่อเป็นคอมพิวเตอร์ของคุณ",
+  "server.settings.sharingChangedHost":
+    "คีย์ SSH ของ {address} ไม่ตรงกับที่คอมพิวเตอร์เครื่องนี้จำไว้ ซึ่งเป็นเรื่องปกติหลังติดตั้งใหม่ หากคุณไม่ได้ติดตั้งใหม่ อย่าดำเนินการต่อ คีย์ใหม่คือ {fingerprint}",
+  "server.settings.sharingTrust": "เชื่อถือและเชื่อมต่อ",
 } as const satisfies PartialTranslation<typeof source>;

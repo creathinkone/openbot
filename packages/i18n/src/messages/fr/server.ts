@@ -1019,4 +1019,9 @@ export const messages = {
   "server.settings.sharingEditComputer": "Modifier {name}",
   "server.settings.sharingIconOption": "Icône {number}",
   "server.settings.sharingLookFailed": "Impossible d’enregistrer l’ordinateur.",
+  "server.settings.sharingUnknownHost":
+    "C’est la première connexion à {address}. Sa clé SSH est {fingerprint}. Continuez seulement si c’est votre ordinateur.",
+  "server.settings.sharingChangedHost":
+    "La clé SSH de {address} n’est pas celle que cet ordinateur connaît. C’est normal après une réinstallation. Si vous ne l’avez pas réinstallé, ne continuez pas. La nouvelle clé est {fingerprint}.",
+  "server.settings.sharingTrust": "Faire confiance et connecter",
 } as const satisfies PartialTranslation<typeof source>;

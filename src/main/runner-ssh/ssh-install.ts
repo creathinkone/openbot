@@ -2,7 +2,7 @@ import { isOneOf } from "@openbot/contracts/runtime-values";
 import { sourceText } from "@openbot/i18n/source";
 import { Effect } from "effect";
 import type { RunnerFailure } from "../../backend/runners/runner-failure";
-import { runSsh, type SshLaunch, type SshTarget, sshAddress, sshFailed, sshProblem } from "./ssh-command";
+import { runSsh, type SshLaunch, type SshTarget, sshAddress, sshFailed, sshStopped } from "./ssh-command";
 
 const INSTALL_TIMEOUT_MS = 25 * 60_000;
 const SSH_ERROR_CODE = 255;
@@ -24,7 +24,7 @@ fi
 echo "${PROBE_MARK} $system $admin $openbot $signed"
 `;
 
-interface SshComputer {
+export interface SshComputer {
   readonly system: "linux" | "other";
   readonly admin: "root" | "sudo" | "none";
   readonly installed: boolean;
@@ -40,7 +40,7 @@ export const probeComputer = Effect.fn("RunnerSsh.probe")(function* (launch: Ssh
     .split(" ");
   const [, system, admin, openbot, signed] = found ?? [];
   if (!isOneOf(["linux", "other"] as const, system) || !isOneOf(["root", "sudo", "none"] as const, admin))
-    return yield* sshFailed(sshProblem(target, errors));
+    return yield* sshStopped(target, errors);
   return {
     system,
     admin,
@@ -78,7 +78,7 @@ export const installOpenBot = Effect.fn("RunnerSsh.install")(function* (install:
     onLine,
   });
   if (code === 0) return;
-  if (code === SSH_ERROR_CODE) return yield* sshFailed(sshProblem(target, errors));
+  if (code === SSH_ERROR_CODE) return yield* sshStopped(target, errors);
   const detail = `${errors.trim() || output.trim()}`.split("\n").at(-1)?.replaceAll(claim, "").slice(0, DETAIL_SHOWN);
   return yield* sshFailed(sourceText("error.runner.sshInstall", { address, detail: detail ?? "" }));
 });

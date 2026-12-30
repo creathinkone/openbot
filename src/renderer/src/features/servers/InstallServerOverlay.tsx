@@ -1,5 +1,5 @@
 import type { ServerClaim } from "@openbot/contracts/hosted-servers";
-import type { OpenBotDesktopApi, RunnerSshProgress, ServerSummary } from "@openbot/contracts/ipc";
+import type { OpenBotDesktopApi, RunnerSshProgress, RunnerUnknownHost, ServerSummary } from "@openbot/contracts/ipc";
 import type { InstallServerOverSsh, InstallServerStep } from "@openbot/ui/features/servers/InstallServerDialog";
 import { createMemo, createStore, onCleanup, onSettled, Show, untrack } from "solid-js";
 import { LateWindow } from "../../LateScreen";
@@ -37,6 +37,7 @@ interface InstallServerState {
   sshProgress: RunnerSshProgress | null;
   sshError: unknown;
   sshServerId: string | null;
+  sshUnknown: RunnerUnknownHost | null;
 }
 
 function InstallServerSession(props: InstallServerOverlayProps) {
@@ -48,6 +49,7 @@ function InstallServerSession(props: InstallServerOverlayProps) {
     sshProgress: null,
     sshError: null,
     sshServerId: null,
+    sshUnknown: null,
   });
   let request = 0;
   let expiry: number | undefined;
@@ -67,10 +69,11 @@ function InstallServerSession(props: InstallServerOverlayProps) {
     });
   }
 
-  async function installOverSsh(runners: InstallServerSshCalls, address: string): Promise<void> {
+  async function installOverSsh(runners: InstallServerSshCalls, address: string, trust: string | null): Promise<void> {
     const current = ++sshRequest;
     setState((draft) => {
       draft.sshError = null;
+      draft.sshUnknown = null;
       draft.sshProgress = { stage: "checking", detail: null };
     });
     const stop = runners.onSshProgress((progress) => {
@@ -80,10 +83,11 @@ function InstallServerSession(props: InstallServerOverlayProps) {
       });
     });
     try {
-      const added = await runners.addOverSsh({ address, install: true });
+      const added = await runners.addOverSsh({ address, install: true, trust });
       if (current !== sshRequest) return;
       setState((draft) => {
         draft.sshServerId = added.state === "added" ? added.serverId : null;
+        draft.sshUnknown = added.state === "unknownHost" ? added : null;
         draft.sshProgress = null;
       });
     } catch (error) {
@@ -163,7 +167,8 @@ function InstallServerSession(props: InstallServerOverlayProps) {
     return {
       progress: state.sshProgress,
       error: state.sshError,
-      install: (address) => void installOverSsh(runners, address),
+      unknown: state.sshUnknown,
+      install: (address, trust) => void installOverSsh(runners, address, trust),
       cancel: cancelSsh,
     };
   }
