@@ -1319,8 +1319,8 @@ export class SignalService {
       }),
   );
 
-  readonly disconnect = Effect.fn("Signal.disconnect")((socket: SignalSocket, closeCode?: number) =>
-    Effect.suspend(() => this.disconnectSyncOrEffect(socket, closeCode) ?? Effect.void),
+  readonly disconnect = Effect.fn("Signal.disconnect")((socket: SignalSocket) =>
+    Effect.suspend(() => this.disconnectSyncOrEffect(socket) ?? Effect.void),
   );
 
   disconnectSyncOrEffect(
