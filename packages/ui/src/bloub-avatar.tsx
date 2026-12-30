@@ -20,8 +20,12 @@ export {
   avatarStyleForSeed,
   type BloubAvatarProfile,
   bloubAvatarProfile,
+  GLOW_AVATAR_CHARACTERS,
+  glowAvatarSeed,
+  glowCharacterForSeed,
   isAvatarColorChoice,
   randomAvatarFace,
+  randomGlowAvatarFace,
   SUPPORTED_AVATAR_SILHOUETTES,
   type SupportedAvatarSilhouetteId,
 } from "@openbot/brand/bloub-avatar";

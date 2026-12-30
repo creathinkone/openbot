@@ -6,6 +6,7 @@ import {
   SHAPES,
   type ShapeId,
 } from "@norbert_bodziony/bloub";
+import type { GlowCharacterId } from "@norbert_bodziony/bloub/glow/appearance";
 import { type AvatarColor, type AvatarHue, nearestAvatarHue } from "@openbot/contracts/ipc-agent-identity";
 
 export type SupportedAvatarSilhouetteId = Exclude<ShapeId, "goutte">;
@@ -55,6 +56,80 @@ function isNamedSilhouette(silhouette: string): silhouette is NamedSilhouette {
 function namedSilhouette(seed: string): NamedSilhouette | null {
   const silhouette = NAMED_SILHOUETTE_SEED_PATTERN.exec(seed)?.[1];
   return silhouette !== undefined && isNamedSilhouette(silhouette) ? silhouette : null;
+}
+
+const GLOW_CHARACTER_SHAPES = {
+  openbot: "squircle",
+  star: "pentagone",
+  king: "galet",
+  cloud: "nuage",
+  flame: "triangle",
+  drop: "losange",
+  ghost: "fantome",
+  cat: "squircle",
+  bunny: "capsule",
+  frog: "galet",
+  dino: "capsule",
+  octopus: "poulpe",
+  mushroom: "meduse",
+  moon: "cercle",
+  planet: "cercle",
+  sprout: "triangle",
+  heart: "losange",
+  crystal: "hexagone",
+  flower: "nuage",
+  bolt: "carre",
+  wizard: "triangle",
+  cactus: "capsule",
+  cowboy: "carre",
+  pumpkin: "cercle",
+} as const satisfies Record<GlowCharacterId, SupportedAvatarSilhouetteId>;
+const GLOW_CHARACTER_COLORS = {
+  openbot: "#a935f8",
+  star: "#fe990a",
+  king: "#b233bb",
+  cloud: "#0ca3fd",
+  flame: "#fd5e1c",
+  drop: "#0f7dfd",
+  ghost: "#11be9d",
+  cat: "#6744e7",
+  bunny: "#fc5a8f",
+  frog: "#08b93f",
+  dino: "#10b63f",
+  octopus: "#03ab99",
+  mushroom: "#fd9f72",
+  moon: "#eb5507",
+  planet: "#ca30be",
+  sprout: "#e23b07",
+  heart: "#fd2e6d",
+  crystal: "#3889ff",
+  flower: "#f4264b",
+  bolt: "#4b43ff",
+  wizard: "#0abb9f",
+  cactus: "#19c54d",
+  cowboy: "#dc310f",
+  pumpkin: "#fe9509",
+} as const satisfies Record<GlowCharacterId, string>;
+
+export const GLOW_AVATAR_CHARACTERS = Object.keys(GLOW_CHARACTER_SHAPES).filter(isGlowCharacter);
+const GLOW_SEED_PATTERN = /:([a-z]+):glow:\d+$/;
+
+function isGlowCharacter(character: string): character is GlowCharacterId {
+  return Object.hasOwn(GLOW_CHARACTER_SHAPES, character);
+}
+
+function namedGlowCharacter(seed: string): GlowCharacterId | null {
+  const character = GLOW_SEED_PATTERN.exec(seed)?.[1];
+  return character !== undefined && isGlowCharacter(character) ? character : null;
+}
+
+export function glowCharacterForSeed(seed: string): GlowCharacterId {
+  return namedGlowCharacter(seed) ?? glowCharacterForShape(seed, bloubAvatarProfile(seed, null).shape);
+}
+
+function glowCharacterForShape(seed: string, shape: SupportedAvatarSilhouetteId): GlowCharacterId {
+  const characters = GLOW_AVATAR_CHARACTERS.filter((character) => GLOW_CHARACTER_SHAPES[character] === shape);
+  return requiredItem(characters, stableIndex(`${avatarBaseSeed(seed)}:glow`, characters.length));
 }
 
 function seededSilhouette(seed: string): SeededSupportedSilhouette {
@@ -165,7 +240,8 @@ export function bloubAvatarProfile(
   hue: AvatarHue | null,
   color: AvatarColor | null = null,
 ): BloubAvatarProfile {
-  const silhouette = namedSilhouette(seed) ?? seededSilhouette(seed);
+  const character = namedGlowCharacter(seed);
+  const silhouette = character ? GLOW_CHARACTER_SHAPES[character] : (namedSilhouette(seed) ?? seededSilhouette(seed));
   const expression = seededExpression(seed);
 
   return {
@@ -180,7 +256,10 @@ export function avatarHueSwatch(hue: AvatarHue): string {
 }
 
 export function avatarHeadColor(seed: string, hue: AvatarHue | null, color: AvatarColor | null = null): string {
-  return color ?? (hue === null ? colorHex(automaticColor(seed)) : HUE_COLORS[hue]);
+  if (color !== null) return color;
+  if (hue !== null) return HUE_COLORS[hue];
+  const character = namedGlowCharacter(seed);
+  return character ? GLOW_CHARACTER_COLORS[character] : colorHex(automaticColor(seed));
 }
 
 export type ServerPlushColor = (typeof AUTOMATIC_COLORS)[number];
@@ -226,16 +305,22 @@ export function avatarCandidateSeeds(agentId: string, currentSeed: string, batch
 
 const FACE_SEED_TRIES = 10_000;
 
-export type AvatarStyle = "plush" | "flat";
+export type AvatarStyle = "plush" | "flat" | "glow";
 
-export const AVATAR_STYLES: readonly AvatarStyle[] = ["plush", "flat"];
+export const AVATAR_STYLES: readonly AvatarStyle[] = ["plush", "flat", "glow"];
 
-const STYLE_SEED_SEGMENT: Readonly<Record<AvatarStyle, string>> = { plush: "face", flat: "flat" };
+const STYLE_SEED_SEGMENT: Readonly<Record<AvatarStyle, string>> = { plush: "face", flat: "flat", glow: "glow" };
 
-const FLAT_SEED_PATTERN = /:flat:\d+$/;
+const STYLED_SEED_PATTERN = /:(flat|glow):\d+$/;
+const FACE_SEED_SUFFIX = /(?::[a-z]+)?:(?:face|flat|glow):\d+$/;
 
 export function avatarStyleForSeed(seed: string): AvatarStyle {
-  return FLAT_SEED_PATTERN.test(seed) ? "flat" : "plush";
+  const style = STYLED_SEED_PATTERN.exec(seed)?.[1];
+  return style === "flat" || style === "glow" ? style : "plush";
+}
+
+function avatarBaseSeed(seed: string): string {
+  return seed.replace(FACE_SEED_SUFFIX, "");
 }
 
 export function avatarDefaultSeed(agentId: string, style: AvatarStyle): string {
@@ -254,6 +339,16 @@ export function randomAvatarFace(current: { shape: SupportedAvatarSilhouetteId; 
   };
 }
 
+export function randomGlowAvatarFace(current: { character: GlowCharacterId; expression: ExpressionId }): {
+  character: GlowCharacterId;
+  expression: ExpressionId;
+} {
+  return {
+    character: randomOther(GLOW_AVATAR_CHARACTERS, current.character),
+    expression: randomOther(AVATAR_EXPRESSIONS, current.expression),
+  };
+}
+
 function randomOther<T>(items: readonly T[], current: T): T {
   const others = items.filter((item) => item !== current);
   return others[Math.floor(Math.random() * others.length)] ?? current;
@@ -264,13 +359,23 @@ export function avatarSeedForFace(
   face: { shape: SupportedAvatarSilhouetteId; expression: ExpressionId },
   style: AvatarStyle = "plush",
 ): string {
+  if (style === "glow") return glowAvatarSeed(agentId, glowCharacterForShape(agentId, face.shape), face.expression);
   const named = isNamedSilhouette(face.shape) ? face.shape : null;
   const prefix = named ? `${agentId}:${named}` : agentId;
+  return seedForFace(`${prefix}:${STYLE_SEED_SEGMENT[style]}`, face);
+}
+
+export function glowAvatarSeed(agentId: string, character: GlowCharacterId, expression: ExpressionId): string {
+  const shape = GLOW_CHARACTER_SHAPES[character];
+  return seedForFace(`${agentId}:${character}:${STYLE_SEED_SEGMENT.glow}`, { shape, expression });
+}
+
+function seedForFace(prefix: string, face: { shape: SupportedAvatarSilhouetteId; expression: ExpressionId }): string {
   const seededShape = seededLookalike(face.shape);
   for (let index = 0; index < FACE_SEED_TRIES; index += 1) {
-    const candidate = `${prefix}:${STYLE_SEED_SEGMENT[style]}:${index}`;
+    const candidate = `${prefix}:${index}`;
     if (
-      namedSilhouette(candidate) === named &&
+      bloubAvatarProfile(candidate, null).shape === face.shape &&
       seededSilhouette(candidate) === seededShape &&
       seededExpression(candidate) === face.expression
     ) {

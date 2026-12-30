@@ -1,7 +1,9 @@
 import { BloubBot, type ExpressionId, POSES } from "@norbert_bodziony/bloub";
+import { GlowBot } from "@norbert_bodziony/bloub/glow";
 import { PlushBot, type PlushState, type PlushTransition } from "@norbert_bodziony/bloub/plush";
 import { plushAvatarExpression } from "@openbot/brand/bloub-avatar";
 import { type AvatarMood, avatarMoodPresentation, type ShapeSafeStateId } from "@openbot/brand/bloub-avatar-motion";
+import { glowEyeScale } from "@openbot/brand/glow-picture";
 import type { AgentStepActivity, AvatarColor, AvatarHue } from "@openbot/contracts/ipc";
 import { createEffect, createMemo, createSignal, onSettled, Show } from "solid-js";
 import { useAmbientMotion } from "../../ambient-motion";
@@ -11,12 +13,14 @@ import {
   type AvatarStyle,
   avatarStyleForSeed,
   bloubAvatarProfile,
+  glowCharacterForSeed,
   type SupportedAvatarSilhouetteId,
 } from "../../bloub-avatar";
 import type { AgentProfile } from "../../data";
 import { documentFocused } from "../../document-focus";
 import { documentReducedMotion, documentStillFaces } from "../../document-rendering";
 import { observeOnScreen } from "../../on-screen";
+import { glowTransition } from "./glow-avatar";
 
 const AVATAR_FPS = 60;
 const BACKGROUND_AVATAR_FPS = 30;
@@ -283,7 +287,10 @@ function GeneratedAvatar(props: {
     },
     { equals: sameAppearance },
   );
-  const flat = createMemo(() => (props.avatarStyle ?? avatarStyleForSeed(props.seed)) === "flat");
+  const style = createMemo(() => props.avatarStyle ?? avatarStyleForSeed(props.seed));
+  const flat = () => style() === "flat";
+  const glowCharacter = createMemo(() => glowCharacterForSeed(props.seed));
+  const glowColor = (color: string) => (props.color !== null || props.hue !== null ? { color } : {});
   const flatAppearance = createMemo(
     () => {
       const presentation = avatarMoodPresentation(props.mood);
@@ -404,6 +411,53 @@ function GeneratedAvatar(props: {
     </>
   );
 
+  const glowAvatar = () => (
+    <Show
+      when={!reducedMotion()}
+      fallback={
+        <Show when={appearance()} keyed>
+          {(frozen) => (
+            <GlowBot
+              size={100}
+              character={glowCharacter()}
+              {...glowColor(frozen.color)}
+              expression={frozen.expression}
+              state={frozen.state}
+              frozenAt={frozenPose(frozen.state)}
+              eyeScale={props.eyeScale ?? glowEyeScale(size())}
+              ariaLabel=""
+              class="bloub-avatar-svg"
+              glowFit
+            />
+          )}
+        </Show>
+      }
+    >
+      <GlowBot
+        size={100}
+        character={glowCharacter()}
+        {...glowColor(appearance().color)}
+        expression={appearance().expression}
+        state={appearance().state}
+        transition={glowTransition(props.transition)}
+        paused={!animated()}
+        fps={frameRate()}
+        autoPause
+        initialPhase={props.animationOffset ?? avatarAnimationPhase(props.seed)}
+        follow={follow()}
+        eyeScale={props.eyeScale ?? glowEyeScale(size())}
+        motion={false}
+        ariaLabel=""
+        class="bloub-avatar-svg"
+        glowFit
+        dotsHost={dotsHost()}
+      />
+      <Show when={hasThought()}>
+        <span ref={setDotsHost} class="agent-avatar-dots" />
+      </Show>
+    </Show>
+  );
+
   const flatAvatar = () => (
     <BloubBot
       size={100}
@@ -457,7 +511,16 @@ function GeneratedAvatar(props: {
       data-breathe={flatBreathe()}
       aria-hidden="true"
     >
-      <Show when={flat()} fallback={<Show when={plushReady()}>{plushAvatar()}</Show>}>
+      <Show
+        when={flat()}
+        fallback={
+          <Show when={plushReady()}>
+            <Show when={style() === "glow"} fallback={plushAvatar()}>
+              {glowAvatar()}
+            </Show>
+          </Show>
+        }
+      >
         <Show
           when={!reducedMotion()}
           fallback={
