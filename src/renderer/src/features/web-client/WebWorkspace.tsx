@@ -276,6 +276,7 @@ import {
 } from "@openbot/team-client/team-api-requests";
 import { classifyFailure } from "@openbot/telemetry";
 import { toast } from "@openbot/ui";
+import { type AvatarStyle, sharedAvatarStyle } from "@openbot/ui/bloub-avatar";
 import type { GlobalSearchRoutine } from "@openbot/ui/components/GlobalSearch";
 import type { AgentMessage, AgentProfile, ComposerThreadMessageMatch } from "@openbot/ui/data";
 import { accountUsageProviderRows } from "@openbot/ui/features/account/account-usage-view";
@@ -657,8 +658,10 @@ const SEARCH_ROUTINE_REQUESTS = 4;
 const SIDEBAR_WAIT_MS = 5000;
 const THREAD_DELETE_WAIT_MS = 3000;
 
-function newAgentAvatar(): Pick<FirstAgentDraft, "avatarSeed" | "avatarHue" | "avatarColor"> {
-  const { avatarSeed, avatarHue } = createFirstAgentDraft();
+function newAgentAvatar(
+  style: AvatarStyle | null = null,
+): Pick<FirstAgentDraft, "avatarSeed" | "avatarHue" | "avatarColor"> {
+  const { avatarSeed, avatarHue } = createFirstAgentDraft(style);
   return { avatarSeed, avatarHue, avatarColor: null };
 }
 
@@ -2723,9 +2726,14 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
   const hostServerAuditCalls: HostServerAuditCalls = {
     getAuditLog: async (serverId) => runTeamRequest(getHostAuditLog(hostRequest(serverId))),
   };
+  async function listColoredAgents(fromHost?: boolean) {
+    const agents = await workspace.listShownAgents(fromHost);
+    const colors = new Map(workspace.state.agentColors.map((entry) => [entry.agentId, entry.color]));
+    return agents.map((agent) => ({ ...agent, avatarColor: colors.get(agent.id) ?? null }));
+  }
   async function listWebVoicedAgents() {
     const [agents, voices] = await Promise.all([
-      listAgentsWithAccounts(server(), workspace.listShownAgents, providerAdmin.readAccounts),
+      listAgentsWithAccounts(server(), listColoredAgents, providerAdmin.readAccounts),
       workspace.runtime.listAgentVoices?.() ?? { agents: [] },
     ]);
     const byAgent = new Map(voices.agents.map((entry) => [entry.agentId, entry]));
@@ -2741,7 +2749,7 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
     listModels: () => workspace.runtime.models(),
     listAgents: async (serverId) => {
       hostAdmin(serverId);
-      return listAgentsWithAccounts(server(), () => workspace.listShownAgents(true), providerAdmin.readAccounts);
+      return listAgentsWithAccounts(server(), () => listColoredAgents(true), providerAdmin.readAccounts);
     },
     updateAgent: async (input, serverId) => {
       hostAdmin(serverId);
@@ -4090,6 +4098,7 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
     setMobilePane("conversation");
     channels.close();
     showAgents();
+    if (!creating()) setAgentAvatar(newAgentAvatar(sharedAvatarStyle(workspace.profiles())));
     setCreating(true);
   }
   createSettingsShortcut(openAccountSettings);
@@ -5587,7 +5596,7 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
                       if (firstAgentServerId)
                         startFirstMorning({ accountId: props.accountId, serverId: firstAgentServerId, agentId });
                       await workspace.refresh();
-                      setAgentAvatar(newAgentAvatar());
+                      setAgentAvatar(newAgentAvatar(sharedAvatarStyle(workspace.profiles())));
                       await select(agentId);
                     };
                   }}

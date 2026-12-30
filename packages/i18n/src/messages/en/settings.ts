@@ -188,6 +188,9 @@ export const messages = defineMessages("settings", {
   "settings.busyMessage.title": "Steer agents while they work",
   "settings.busyMessage.description":
     "New messages join the agent’s current work, not the queue. Agents that cannot do this keep new messages in the queue. While the agent works on another agent’s request, your message waits in the queue.",
+  "settings.agentAvatarStyle.description":
+    "When all agents have the same style, new agents start with it. Agents with their own picture keep the picture.",
+  "settings.agentAvatarStyle.changed": "Avatar style changed to {style}",
   "settings.agentDefaults.title": "Defaults",
   "settings.agentDefaults.description": "Agents follow these defaults, unless you change them for an agent.",
   "settings.agentDefaults.value": "Default: {value}",

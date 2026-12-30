@@ -191,6 +191,9 @@ export const messages = {
   "settings.busyMessage.title": "Направлять агентов во время работы",
   "settings.busyMessage.description":
     "Новые сообщения попадают в текущую работу агента, а не в очередь. Если агент так не умеет, новые сообщения остаются в очереди. Пока агент выполняет запрос другого агента, ваше сообщение ждёт в очереди.",
+  "settings.agentAvatarStyle.description":
+    "Когда у всех агентов один стиль, новые агенты начинают с него. Агенты со своим изображением сохраняют его.",
+  "settings.agentAvatarStyle.changed": "Стиль аватара изменён на {style}",
   "settings.agentDefaults.title": "По умолчанию",
   "settings.agentDefaults.description": "Агенты следуют этим настройкам, если вы не измените их для агента.",
   "settings.agentDefaults.value": "По умолчанию: {value}",

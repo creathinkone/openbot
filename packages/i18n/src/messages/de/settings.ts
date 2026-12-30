@@ -194,6 +194,9 @@ export const messages = {
   "settings.busyMessage.title": "Agenten während der Arbeit steuern",
   "settings.busyMessage.description":
     "Neue Nachrichten fließen in die aktuelle Arbeit des Agenten ein, nicht in die Warteschlange. Bei Agenten, die das nicht können, warten sie in der Warteschlange. Während der Agent an einer Anfrage eines anderen Agenten arbeitet, wartet deine Nachricht in der Warteschlange.",
+  "settings.agentAvatarStyle.description":
+    "Wenn alle Agenten denselben Stil haben, starten neue Agenten damit. Agenten mit eigenem Bild behalten ihr Bild.",
+  "settings.agentAvatarStyle.changed": "Avatar-Stil auf {style} geändert",
   "settings.agentDefaults.title": "Standardwerte",
   "settings.agentDefaults.description": "Agenten folgen diesen Standardwerten, außer du änderst sie für einen Agenten.",
   "settings.agentDefaults.value": "Standard: {value}",

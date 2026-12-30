@@ -194,6 +194,9 @@ export const messages = {
   "settings.busyMessage.title": "Orientar a los agentes mientras trabajan",
   "settings.busyMessage.description":
     "Los mensajes nuevos se incorporan al trabajo actual del agente, no a la cola. Con los agentes que no lo admiten, esperan en la cola. Mientras el agente trabaja en la solicitud de otro agente, tu mensaje espera en la cola.",
+  "settings.agentAvatarStyle.description":
+    "Cuando todos los agentes tienen el mismo estilo, los agentes nuevos empiezan con él. Los agentes con imagen propia conservan la imagen.",
+  "settings.agentAvatarStyle.changed": "Estilo del avatar cambiado a {style}",
   "settings.agentDefaults.title": "Predeterminados",
   "settings.agentDefaults.description": "Los agentes siguen estos valores, salvo que los cambies para un agente.",
   "settings.agentDefaults.value": "Predeterminado: {value}",

@@ -164,12 +164,16 @@ const SUGGESTION_DRAG_THRESHOLD = 8;
 const MOTION_FRAME_DURATION = 1000 / 60;
 const FACE_CHOICE_EYE_SCALE = 1.25;
 
-export function createFirstAgentDraft(random: () => number = Math.random): FirstAgentDraft {
-  const index = Math.min(FIRST_AGENT_AVATAR_SEEDS.length - 1, Math.floor(random() * FIRST_AGENT_AVATAR_SEEDS.length));
+export function createFirstAgentDraft(
+  style: AvatarStyle | null = null,
+  random: () => number = Math.random,
+): FirstAgentDraft {
+  const seeds = FIRST_AGENT_STYLE_SEEDS[style ?? "plush"];
+  const index = Math.min(seeds.length - 1, Math.floor(random() * seeds.length));
   return {
     name: currentText().t("agent.setup.nameFallback"),
     purpose: "",
-    avatarSeed: FIRST_AGENT_AVATAR_SEEDS[index] ?? "first-bot",
+    avatarSeed: seeds[index] ?? "first-bot",
     avatarHue: null,
     suggestionId: null,
     provider: "codex",

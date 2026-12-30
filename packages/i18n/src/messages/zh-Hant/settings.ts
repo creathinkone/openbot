@@ -181,6 +181,9 @@ export const messages = {
   "settings.busyMessage.title": "在助手工作時引導它們",
   "settings.busyMessage.description":
     "新訊息會併入助手目前的工作，而不是進入佇列。不支援此功能的助手會讓訊息在佇列中等待。助手處理另一個助手的請求時，你的訊息會在佇列中等待。",
+  "settings.agentAvatarStyle.description":
+    "當所有智慧體使用同一風格時，新智慧體也會以該風格開始。有自己圖片的智慧體會保留圖片。",
+  "settings.agentAvatarStyle.changed": "頭像風格已更改為 {style}",
   "settings.agentDefaults.title": "預設設定",
   "settings.agentDefaults.description": "除非你為某個助手單獨更改，助手都會遵循這些預設值。",
   "settings.agentDefaults.value": "預設為：{value}",

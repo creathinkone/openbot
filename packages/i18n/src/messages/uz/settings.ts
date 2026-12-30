@@ -192,6 +192,9 @@ export const messages = {
   "settings.busyMessage.title": "Agentlar ishlayotganda yoʻnaltirish",
   "settings.busyMessage.description":
     "Yangi xabarlar navbatga emas, agentning joriy ishiga qoʻshiladi. Buni bajara olmaydigan agentlar yangi xabarlarni navbatda saqlaydi. Agent boshqa agent soʻrovi ustida ishlayotganida xabaringiz navbatda kutadi.",
+  "settings.agentAvatarStyle.description":
+    "Barcha agentlar bir xil uslubda boʻlsa, yangi agentlar shu uslub bilan boshlanadi. Oʻz rasmi bor agentlar rasmini saqlab qoladi.",
+  "settings.agentAvatarStyle.changed": "Avatar uslubi oʻzgartirildi: {style}",
   "settings.agentDefaults.title": "Standart sozlamalar",
   "settings.agentDefaults.description":
     "Agent uchun alohida oʻzgartirmasangiz, agentlar ushbu standart sozlamalarga amal qiladi.",

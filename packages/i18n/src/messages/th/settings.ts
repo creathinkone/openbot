@@ -181,6 +181,9 @@ export const messages = {
   "settings.busyMessage.title": "ปรับทิศทางเอเจนต์ขณะทำงาน",
   "settings.busyMessage.description":
     "ข้อความใหม่จะเข้าร่วมงานปัจจุบันของเอเจนต์ ไม่ใช่เข้าคิว เอเจนต์ที่ทำแบบนี้ไม่ได้จะเก็บข้อความใหม่ไว้ในคิว ระหว่างที่เอเจนต์ทำคำขอของเอเจนต์อื่น ข้อความของคุณจะรออยู่ในคิว",
+  "settings.agentAvatarStyle.description":
+    "เมื่อเอเจนต์ทุกตัวใช้สไตล์เดียวกัน เอเจนต์ใหม่จะเริ่มด้วยสไตล์นั้น เอเจนต์ที่มีรูปภาพของตัวเองจะใช้รูปเดิมต่อไป",
+  "settings.agentAvatarStyle.changed": "เปลี่ยนสไตล์รูปโปรไฟล์เป็น {style} แล้ว",
   "settings.agentDefaults.title": "ค่าเริ่มต้น",
   "settings.agentDefaults.description": "เอเจนต์จะใช้ค่าเริ่มต้นเหล่านี้ เว้นแต่คุณเปลี่ยนสำหรับเอเจนต์นั้น",
   "settings.agentDefaults.value": "ค่าเริ่มต้น: {value}",

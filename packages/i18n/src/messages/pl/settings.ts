@@ -193,6 +193,9 @@ export const messages = {
   "settings.busyMessage.title": "Kieruj agentami podczas pracy",
   "settings.busyMessage.description":
     "Nowe wiadomości dołączają do bieżącej pracy agenta, a nie do kolejki. W przypadku agentów, które tego nie obsługują, czekają w kolejce. Gdy agent pracuje nad prośbą innego agenta, twoja wiadomość czeka w kolejce.",
+  "settings.agentAvatarStyle.description":
+    "Gdy wszyscy agenci mają ten sam styl, nowi agenci zaczynają z tym stylem. Agenci z własnym obrazem go zachowują.",
+  "settings.agentAvatarStyle.changed": "Zmieniono styl awatara na {style}",
   "settings.agentDefaults.title": "Domyślne",
   "settings.agentDefaults.description": "Agenci stosują te ustawienia, chyba że zmienisz je dla agenta.",
   "settings.agentDefaults.value": "Domyślnie: {value}",

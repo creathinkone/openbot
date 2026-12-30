@@ -12,11 +12,14 @@ export {
   AVATAR_STYLES,
   type AvatarColorChoice,
   type AvatarStyle,
+  type AvatarStyleChange,
+  agentsWithDrawnAvatar,
   avatarDefaultSeed,
   avatarHeadColor,
   avatarHueForColor,
   avatarHueSwatch,
   avatarSeedForFace,
+  avatarStyleChanges,
   avatarStyleForSeed,
   type BloubAvatarProfile,
   bloubAvatarProfile,
@@ -28,6 +31,7 @@ export {
   randomGlowAvatarFace,
   SUPPORTED_AVATAR_SILHOUETTES,
   type SupportedAvatarSilhouetteId,
+  sharedAvatarStyle,
 } from "@openbot/brand/bloub-avatar";
 export {
   type AvatarMood,

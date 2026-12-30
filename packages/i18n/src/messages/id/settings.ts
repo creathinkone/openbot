@@ -193,6 +193,9 @@ export const messages = {
   "settings.busyMessage.title": "Arahkan agen saat bekerja",
   "settings.busyMessage.description":
     "Pesan baru langsung disertakan dalam tugas yang sedang dikerjakan agen. Agen yang tidak mendukung fitur ini tetap memasukkan pesan baru ke antrean. Saat agen mengerjakan permintaan agen lain, pesan Anda menunggu dalam antrean.",
+  "settings.agentAvatarStyle.description":
+    "Jika semua agen memiliki gaya yang sama, agen baru dimulai dengan gaya itu. Agen dengan gambar sendiri tetap memakai gambarnya.",
+  "settings.agentAvatarStyle.changed": "Gaya avatar diubah ke {style}",
   "settings.agentDefaults.title": "Pengaturan bawaan",
   "settings.agentDefaults.description":
     "Agen mengikuti pengaturan bawaan ini kecuali jika Anda mengubahnya untuk agen tertentu.",

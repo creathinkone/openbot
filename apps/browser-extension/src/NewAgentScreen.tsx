@@ -1,4 +1,5 @@
 import type { AgentStatus, ClientAgentModelOption } from "@openbot/contracts/ipc";
+import { sharedAvatarStyle } from "@openbot/ui/bloub-avatar";
 import { resolveCreationModel } from "@openbot/ui/features/agents/agent-creation-model";
 import {
   createFirstAgentDraft,
@@ -8,7 +9,7 @@ import {
   FirstAgentSetup,
 } from "@openbot/ui/features/agents/FirstAgentSetup";
 import { useText } from "@openbot/ui/text";
-import { createMemo, createStore, onSettled } from "solid-js";
+import { createMemo, createStore, onSettled, untrack } from "solid-js";
 import type { Workspace } from "./workspace";
 
 export function NewAgentScreen(props: {
@@ -26,7 +27,7 @@ export function NewAgentScreen(props: {
     error: string | null;
     modelTouched: boolean;
   }>({
-    draft: createFirstAgentDraft(),
+    draft: createFirstAgentDraft(untrack(() => sharedAvatarStyle(props.workspace.state.agents))),
     models: [],
     status: null,
     busy: false,

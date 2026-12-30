@@ -195,6 +195,9 @@ export const messages = {
   "settings.busyMessage.title": "Indirizza un agente mentre lavora",
   "settings.busyMessage.description":
     "I nuovi messaggi entrano nel lavoro in corso dell’agente, senza passare dalla coda. Gli agenti che non ne sono capaci tengono i nuovi messaggi in coda. Mentre l’agente lavora alla richiesta di un altro agente, il tuo messaggio resta in coda.",
+  "settings.agentAvatarStyle.description":
+    "Quando tutti gli agenti hanno lo stesso stile, i nuovi agenti iniziano con quello. Gli agenti con un'immagine propria la mantengono.",
+  "settings.agentAvatarStyle.changed": "Stile dell'avatar cambiato in {style}",
   "settings.agentDefaults.title": "Predefiniti",
   "settings.agentDefaults.description":
     "Gli agenti seguono queste impostazioni, a meno che tu non le cambi per un agente.",

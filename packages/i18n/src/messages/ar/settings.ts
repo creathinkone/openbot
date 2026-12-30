@@ -188,6 +188,9 @@ export const messages = {
   "settings.busyMessage.title": "توجيه الوكلاء أثناء عملهم",
   "settings.busyMessage.description":
     "تنضم الرسائل الجديدة إلى العمل الحالي للوكيل، لا إلى قائمة الانتظار. مع الوكلاء الذين لا يدعمون ذلك، تنتظر الرسائل في قائمة الانتظار. أثناء عمل الوكيل على طلب من وكيل آخر، تنتظر رسالتك في قائمة الانتظار.",
+  "settings.agentAvatarStyle.description":
+    "عندما يكون لكل الوكلاء النمط نفسه، يبدأ الوكلاء الجدد به. يحتفظ الوكلاء الذين لديهم صورة خاصة بصورتهم.",
+  "settings.agentAvatarStyle.changed": "تم تغيير نمط الصورة الرمزية إلى {style}",
   "settings.agentDefaults.title": "الإعدادات الافتراضية",
   "settings.agentDefaults.description": "يتبع الوكلاء هذه الإعدادات الافتراضية، ما لم تغيّرها لوكيل.",
   "settings.agentDefaults.value": "الافتراضي: {value}",

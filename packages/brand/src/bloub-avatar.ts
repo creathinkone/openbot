@@ -7,7 +7,12 @@ import {
   type ShapeId,
 } from "@norbert_bodziony/bloub";
 import type { GlowCharacterId } from "@norbert_bodziony/bloub/glow/appearance";
-import { type AvatarColor, type AvatarHue, nearestAvatarHue } from "@openbot/contracts/ipc-agent-identity";
+import {
+  type AvatarColor,
+  type AvatarHue,
+  isAvatarColor,
+  nearestAvatarHue,
+} from "@openbot/contracts/ipc-agent-identity";
 
 export type SupportedAvatarSilhouetteId = Exclude<ShapeId, "goutte">;
 
@@ -388,6 +393,85 @@ function seedForFace(prefix: string, face: { shape: SupportedAvatarSilhouetteId;
     }
   }
   throw new Error("No avatar seed draws this face.");
+}
+
+export interface AvatarStyleAgent {
+  id: string;
+  avatarSeed: string;
+  avatarHue: AvatarHue | null;
+  avatarColor?: AvatarColor | null | undefined;
+  avatarUrl: string | null;
+}
+
+export interface AvatarStyleChange {
+  agentId: string;
+  avatarSeed: string;
+  avatarHue?: AvatarHue | null;
+}
+
+export function agentsWithDrawnAvatar<Agent extends AvatarStyleAgent>(agents: readonly Agent[]): Agent[] {
+  return agents.filter((agent) => !agent.avatarUrl);
+}
+
+export function sharedAvatarStyle(agents: readonly AvatarStyleAgent[]): AvatarStyle | null {
+  const [first, ...others] = new Set(
+    agentsWithDrawnAvatar(agents).map((agent) => avatarStyleForSeed(agent.avatarSeed)),
+  );
+  return first !== undefined && others.length === 0 ? first : null;
+}
+
+export function avatarStyleChanges(agents: readonly AvatarStyleAgent[], style: AvatarStyle): AvatarStyleChange[] {
+  const drawn = agentsWithDrawnAvatar(agents);
+  const changing = drawn.filter((agent) => avatarStyleForSeed(agent.avatarSeed) !== style);
+  const characters = style === "glow" ? spreadGlowCharacters(drawn) : null;
+  return changing.map((agent) => {
+    const face = bloubAvatarProfile(agent.avatarSeed, null);
+    const character = characters?.get(agent.id);
+    const avatarSeed = character
+      ? glowAvatarSeed(agent.id, character, face.expression)
+      : seedInStyle(agent.id, face, style);
+    const color = avatarHeadColor(agent.avatarSeed, null);
+    const automatic = agent.avatarHue === null && !agent.avatarColor;
+    if (!automatic || avatarHeadColor(avatarSeed, null) === color) return { agentId: agent.id, avatarSeed };
+    const avatarHue = avatarHueForColor(color) ?? (isAvatarColor(color) ? nearestAvatarHue(color) : null);
+    return { agentId: agent.id, avatarSeed, avatarHue };
+  });
+}
+
+function seedInStyle(agentId: string, face: BloubAvatarProfile, style: AvatarStyle): string {
+  const own = avatarDefaultSeed(agentId, style);
+  const { shape, expression } = bloubAvatarProfile(own, null);
+  return shape === face.shape && expression === face.expression ? own : avatarSeedForFace(agentId, face, style);
+}
+
+function spreadGlowCharacters(agents: readonly AvatarStyleAgent[]): Map<string, GlowCharacterId> {
+  const uses = new Map<GlowCharacterId, number>();
+  const chosen = new Map<string, GlowCharacterId>();
+  const usesOf = (character: GlowCharacterId) => uses.get(character) ?? 0;
+  const choose = (agentId: string, character: GlowCharacterId) => {
+    chosen.set(agentId, character);
+    uses.set(character, usesOf(character) + 1);
+  };
+  const leastUsed = (characters: readonly GlowCharacterId[]) =>
+    characters.reduce((best, character) => (usesOf(character) < usesOf(best) ? character : best));
+  const sameShape = ({ id, avatarSeed }: AvatarStyleAgent) => {
+    const { shape } = bloubAvatarProfile(avatarSeed, null);
+    return [
+      glowCharacterForShape(id, shape),
+      ...GLOW_AVATAR_CHARACTERS.filter((character) => GLOW_CHARACTER_SHAPES[character] === shape),
+    ];
+  };
+  for (const { id, avatarSeed } of agents) {
+    if (avatarStyleForSeed(avatarSeed) === "glow") choose(id, glowCharacterForSeed(avatarSeed));
+  }
+  for (const agent of agents) {
+    const character = leastUsed(sameShape(agent));
+    if (!chosen.has(agent.id) && usesOf(character) === 0) choose(agent.id, character);
+  }
+  for (const agent of agents) {
+    if (!chosen.has(agent.id)) choose(agent.id, leastUsed([...sameShape(agent), ...GLOW_AVATAR_CHARACTERS]));
+  }
+  return chosen;
 }
 
 export function avatarHueForColor(color: string): AvatarHue | null {

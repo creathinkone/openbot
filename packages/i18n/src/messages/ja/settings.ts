@@ -191,6 +191,9 @@ export const messages = {
   "settings.busyMessage.title": "作業中のエージェントの方向を修正",
   "settings.busyMessage.description":
     "新しいメッセージはキューに入らず、エージェントの現在の作業に加わります。対応していないエージェントでは、キューで待機します。エージェントが別のエージェントの依頼を処理している間は、あなたのメッセージはキューで待機します。",
+  "settings.agentAvatarStyle.description":
+    "すべてのエージェントが同じスタイルの場合、新しいエージェントもそのスタイルで始まります。独自の画像があるエージェントは、画像をそのまま使います。",
+  "settings.agentAvatarStyle.changed": "アバターのスタイルを {style} に変更しました",
   "settings.agentDefaults.title": "デフォルト",
   "settings.agentDefaults.description": "エージェントごとに変更しない限り、エージェントはこのデフォルトに従います。",
   "settings.agentDefaults.value": "デフォルト: {value}",
