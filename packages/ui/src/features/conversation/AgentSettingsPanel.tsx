@@ -73,7 +73,6 @@ import {
   ShieldCheck,
   Shuffle,
   SlidersHorizontal,
-  SlidingTabs,
   Switch,
   Text,
   toast,
@@ -82,7 +81,6 @@ import { normalizeAvatarFile } from "@openbot/ui/avatar-image";
 import {
   AVATAR_COLOR_CHOICES,
   AVATAR_EXPRESSIONS,
-  AVATAR_STYLES,
   type AvatarColorChoice,
   type AvatarStyle,
   avatarDefaultSeed,
@@ -132,6 +130,7 @@ import {
   untrack,
 } from "solid-js";
 import { useText } from "../../text";
+import { AvatarStyleTabs } from "../agents/AvatarStyleTabs";
 import { avatarColorChoiceLabel } from "../agents/avatar-hue-label";
 import { SERVER_NOTIFICATION_LEVEL_LABELS } from "../servers/ServerActionItems";
 import { AgentVoiceRows } from "../settings/AgentVoiceSelect";
@@ -1286,21 +1285,7 @@ export default function AgentSettingsPanel(props: AgentSettingsPanelProps) {
                           </IconButton>
                         </div>
                       </div>
-                      <SlidingTabs.Root
-                        value={avatarStyle()}
-                        onChange={(value) => {
-                          const style = AVATAR_STYLES.find((option) => option === value);
-                          if (style && style !== avatarStyle()) void selectAvatarFace({ style });
-                        }}
-                      >
-                        <SlidingTabs.List class="avatar-style-tabs" aria-label={t("agentSettings.avatar.style")}>
-                          <SlidingTabs.Trigger value="plush">
-                            {t("agentSettings.avatar.stylePlush")}
-                          </SlidingTabs.Trigger>
-                          <SlidingTabs.Trigger value="flat">{t("agentSettings.avatar.styleFlat")}</SlidingTabs.Trigger>
-                          <SlidingTabs.Trigger value="glow">{t("agentSettings.avatar.styleGlow")}</SlidingTabs.Trigger>
-                        </SlidingTabs.List>
-                      </SlidingTabs.Root>
+                      <AvatarStyleTabs value={avatarStyle()} onChange={(style) => void selectAvatarFace({ style })} />
                       <fieldset
                         class={[
                           "avatar-face-grid avatar-shape-grid",

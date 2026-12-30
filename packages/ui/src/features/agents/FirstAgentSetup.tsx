@@ -1,4 +1,5 @@
 import type { ExpressionId } from "@norbert_bodziony/bloub";
+import type { GlowCharacterId } from "@norbert_bodziony/bloub/glow/appearance";
 import { agentProviderDescriptor } from "@openbot/contracts/agent-providers";
 import { INPUT_LIMITS } from "@openbot/contracts/input-limits";
 import type {
@@ -17,11 +18,16 @@ import type {
 import type { AppTextKey, AppTranslate } from "@openbot/i18n";
 import { Button, Field, Input, Textarea } from "@openbot/ui";
 import { createHotkey } from "@tanstack/solid-hotkeys";
-import { createSignal, For, onSettled, Show } from "solid-js";
+import { createMemo, createSignal, For, onSettled, Show } from "solid-js";
 import {
   AVATAR_COLOR_CHOICES,
+  type AvatarStyle,
   avatarHeadColor,
   avatarSeedForFace,
+  avatarStyleForSeed,
+  bloubAvatarProfile,
+  GLOW_AVATAR_CHARACTERS,
+  glowAvatarSeed,
   isAvatarColorChoice,
   type SupportedAvatarSilhouetteId,
 } from "../../bloub-avatar";
@@ -30,6 +36,7 @@ import { createRecentInput, type RecentInputEvent } from "../../recent-input";
 import { currentText, useText } from "../../text";
 import { prefersReducedMotion } from "../../utils";
 import { AgentAvatar } from "./AgentAvatar";
+import { AvatarStyleTabs } from "./AvatarStyleTabs";
 import { avatarColorChoiceLabel } from "./avatar-hue-label";
 import { InstructionsLimit, instructionsTooLong } from "./InstructionsLimit";
 
@@ -102,7 +109,53 @@ const FIRST_AGENT_FACES: ReadonlyArray<{ shape: SupportedAvatarSilhouetteId; exp
   { shape: "cercle", expression: "curieux" },
 ];
 
-export const FIRST_AGENT_AVATAR_SEEDS = FIRST_AGENT_FACES.map((face) => avatarSeedForFace("first-bot", face));
+const FIRST_AGENT_GLOW_EXPRESSIONS = {
+  openbot: "curieux",
+  star: "neutre",
+  king: "curieux",
+  cloud: "surpris",
+  flame: "neutre",
+  drop: "curieux",
+  ghost: "surpris",
+  cat: "neutre",
+  bunny: "attentif",
+  frog: "curieux",
+  dino: "attentif",
+  octopus: "curieux",
+  mushroom: "neutre",
+  moon: "attentif",
+  planet: "curieux",
+  sprout: "neutre",
+  heart: "curieux",
+  crystal: "surpris",
+  flower: "surpris",
+  bolt: "attentif",
+  wizard: "neutre",
+  cactus: "attentif",
+  cowboy: "attentif",
+  pumpkin: "attentif",
+} as const satisfies Record<GlowCharacterId, ExpressionId>;
+
+const FIRST_AGENT_ID = "first-bot";
+const FIRST_AGENT_AVATAR_SEEDS = FIRST_AGENT_FACES.map((face) => avatarSeedForFace(FIRST_AGENT_ID, face));
+const FIRST_AGENT_STYLE_SEEDS: Readonly<Record<AvatarStyle, readonly string[]>> = {
+  plush: FIRST_AGENT_AVATAR_SEEDS,
+  flat: FIRST_AGENT_FACES.map((face) => avatarSeedForFace(FIRST_AGENT_ID, face, "flat")),
+  glow: GLOW_AVATAR_CHARACTERS.map((character) =>
+    glowAvatarSeed(FIRST_AGENT_ID, character, FIRST_AGENT_GLOW_EXPRESSIONS[character]),
+  ),
+};
+
+function seedInStyle(seed: string, style: AvatarStyle): string {
+  if (avatarStyleForSeed(seed) === style) return seed;
+  const { shape, expression } = bloubAvatarProfile(seed, null);
+  const sameShape = FIRST_AGENT_STYLE_SEEDS[style].filter((option) => bloubAvatarProfile(option, null).shape === shape);
+  return (
+    sameShape.find((option) => bloubAvatarProfile(option, null).expression === expression) ??
+    sameShape[0] ??
+    avatarSeedForFace(FIRST_AGENT_ID, { shape, expression }, style)
+  );
+}
 
 const SUGGESTION_MOMENTUM_FRICTION = 0.88;
 const SUGGESTION_MOMENTUM_MINIMUM = 0.01;
@@ -185,7 +238,7 @@ function matchesSuggestion(draft: FirstAgentDraft, suggestion: FirstAgentSuggest
   return (
     draft.name === t(suggestion.nameKey) &&
     draft.purpose === t(suggestion.purposeKey) &&
-    draft.avatarSeed === suggestion.avatarSeed &&
+    draft.avatarSeed === seedInStyle(suggestion.avatarSeed, avatarStyleForSeed(draft.avatarSeed)) &&
     draft.avatarHue === suggestion.avatarHue &&
     (draft.avatarColor ?? null) === null
   );
@@ -229,6 +282,7 @@ export function FirstAgentSetup(props: FirstAgentSetupProps) {
     host.kind === "server" ? t("agent.setup.runsOn", { name: host.name }) : t(HOST_LABEL_KEY[host.kind]);
   const canSubmit = () =>
     Boolean(props.value.name.trim()) && !instructionsTooLong(props.value.purpose) && !props.submitting;
+  const avatarStyle = createMemo(() => avatarStyleForSeed(props.value.avatarSeed));
   const displayName = () => props.value.name.trim() || t("agent.setup.nameFallback");
 
   function updateSuggestionFades(): void {
@@ -376,7 +430,7 @@ export function FirstAgentSetup(props: FirstAgentSetupProps) {
     props.onChange({
       name: t(suggestion.nameKey),
       purpose: t(suggestion.purposeKey),
-      avatarSeed: suggestion.avatarSeed,
+      avatarSeed: seedInStyle(suggestion.avatarSeed, avatarStyle()),
       avatarHue: suggestion.avatarHue,
       avatarColor: null,
       suggestionId: suggestion.id,
@@ -497,10 +551,16 @@ export function FirstAgentSetup(props: FirstAgentSetupProps) {
             </div>
           </fieldset>
 
+          <AvatarStyleTabs
+            value={avatarStyle()}
+            disabled={props.submitting}
+            onChange={(style) => updateDraft({ avatarSeed: seedInStyle(props.value.avatarSeed, style) })}
+          />
+
           <fieldset class="first-agent-avatar-fieldset first-agent-face-fieldset" disabled={props.submitting}>
             <legend class="sr-only">{t("agent.setup.face")}</legend>
             <div class="first-agent-face-options">
-              <For each={FIRST_AGENT_AVATAR_SEEDS}>
+              <For each={FIRST_AGENT_STYLE_SEEDS[avatarStyle()]}>
                 {(seed, index) => (
                   <Button
                     variant="ghost"
@@ -638,7 +698,7 @@ export function FirstAgentSetup(props: FirstAgentSetupProps) {
                       }}
                     >
                       <AgentAvatar
-                        seed={suggestion.avatarSeed}
+                        seed={seedInStyle(suggestion.avatarSeed, avatarStyle())}
                         hue={suggestion.avatarHue}
                         motion="always"
                         animationOffset={suggestion.animationOffset}

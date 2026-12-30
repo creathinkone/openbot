@@ -1,3 +1,4 @@
+import { glowAvatarSeed } from "@openbot/ui/bloub-avatar";
 import {
   createFirstAgentDraft,
   FIRST_AGENT_SUGGESTIONS,
@@ -88,6 +89,12 @@ const selectedSuggestion = FIRST_AGENT_SUGGESTIONS[1];
 export const SuggestionSelected: Story = {
   args: {
     value: selectedSuggestion ? draftFromSuggestion(selectedSuggestion) : DEFAULT_FIRST_AGENT_DRAFT,
+  },
+};
+
+export const GlowStyle: Story = {
+  args: {
+    value: { ...DEFAULT_FIRST_AGENT_DRAFT, avatarSeed: glowAvatarSeed("first-bot", "moon", "attentif") },
   },
 };
 

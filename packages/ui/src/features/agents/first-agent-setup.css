@@ -90,8 +90,15 @@
   gap: var(--openbot-space-1);
 }
 
+.first-agent-editor .avatar-style-tabs {
+  display: flex;
+  width: 210px;
+  margin-inline: auto;
+}
+
 .first-agent-face-options {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
   gap: var(--openbot-space-0-5);
@@ -359,11 +366,6 @@
   .first-agent-live-avatar .agent-avatar {
     width: 62px;
     height: 62px;
-  }
-
-  .first-agent-face-options {
-    gap: var(--openbot-space-0-5);
-    flex-wrap: wrap;
   }
 
   .first-agent-suggestions {
