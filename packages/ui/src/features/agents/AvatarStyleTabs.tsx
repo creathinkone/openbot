@@ -11,7 +11,7 @@ export function AvatarStyleTabs(props: {
   return (
     <SlidingTabs.Root
       value={props.value}
-      disabled={props.disabled}
+      disabled={props.disabled ?? false}
       onChange={(value) => {
         const style = AVATAR_STYLES.find((option) => option === value);
         if (style && style !== props.value) props.onChange(style);
