@@ -293,8 +293,9 @@ layout as an iPad.
   flick past the middle collapses it to the rail, or opens the rail again. The pane width follows
   the finger on the UI thread. The list never lays out narrower than 320 pt: the pane clips it,
   and below that the list fades out as the rail fades in (`SplitPaneLayers`), so nothing snaps. With a fold, the
-  list keeps the fold width; the rail gives the detail the rest of the window. The divider is an
-  `adjustable` element for screen readers.
+  list keeps the fold width; the rail gives the detail the rest of the window. A small bar on the divider
+  is always visible in both modes, because it is the only sign that the pane can change its size. It gets
+  stronger during a drag. The divider is an `adjustable` element for screen readers.
 - The bar of the pane fits 320 pt: the connection state takes the room that the buttons leave. On
   iOS its 48 pt buttons, and the chat header's beside it, are centred in the native bar height
   (`NATIVE_BAR_HEIGHT`: 50 pt on iPad, 44 pt on iPhone), so they line up with the native bar buttons
