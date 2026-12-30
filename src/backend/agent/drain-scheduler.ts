@@ -170,6 +170,7 @@ export interface TurnInputHooks {
   appChrome(agentId: string, threadId: string | null, deliveries: readonly DeliveryContext[]): boolean;
   sendsVoiceAudio(provider: string): boolean;
   sharedComputers(memberId: string | undefined): readonly ClientComputerInfo[];
+  bigFiles(agent: AgentSummary): Effect.Effect<string | undefined>;
   senderRole(memberId: string | undefined): TeamRole | null;
   closedQuestions(deliveryId: string): readonly string[];
   personAnswers(delivery: QueueDelivery): readonly string[];
@@ -1993,6 +1994,7 @@ export class DrainScheduler {
               ? userComputerTurnNote(sharedComputersEntry.computers, sharedComputersEntry.senderName)
               : ""
             : undefined;
+          const bigFiles = client.onRunner ? yield* this.#hooks.bigFiles(threadAgent) : undefined;
           const params = {
             threadId: providerThreadId,
             model: agent.model,
@@ -2029,6 +2031,7 @@ export class DrainScheduler {
             ...stopNoteFor(providerThreadId),
             ...(localTime ? { openBotLocalTime: localTimeBlock(localTime) } : {}),
             ...(sharedComputersNote !== undefined ? { openBotSharedComputers: sharedComputersNote } : {}),
+            ...(bigFiles !== undefined ? { openBotBigFiles: bigFiles } : {}),
             cwd,
             runtimeWorkspaceRoots,
             approvalPolicy: this.#threads.approvalPolicy(agent),

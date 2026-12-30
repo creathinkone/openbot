@@ -496,7 +496,7 @@ import {
   toRoutineOperationFailed,
 } from "./agent/routine-scheduler";
 import { localTimezone } from "./agent/routine-tools";
-import { DELEGATION_ON_RUNNER_REFUSED, runnerInstructions } from "./agent/runner-files-tool";
+import { bigFilesTurnNote, DELEGATION_ON_RUNNER_REFUSED, runnerInstructions } from "./agent/runner-files-tool";
 import { buildRuntimeSnapshot } from "./agent/runtime-snapshot";
 import type { ScreenCaptureHost } from "./agent/screen-capture";
 import { SessionSettings } from "./agent/session-settings";
@@ -2591,12 +2591,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
               runners.store.rememberSession(sessionId, runnerId).pipe(Effect.ignore, Effect.forkIn(this.#scope)),
             );
         },
-        runnerInstructions: (agent, runnerId) =>
-          runnerInstructions(
-            this.#runners?.name(runnerId) ?? runnerId,
-            this.#runners?.homeName() ?? "OpenBot",
-            this.#runners?.notCopied(agent, runnerId) ?? [],
-          ),
+        runnerInstructions: (runnerId) =>
+          runnerInstructions(this.#runners?.name(runnerId) ?? runnerId, this.#runners?.homeName() ?? "OpenBot"),
         isArchivedThread: (threadId) => this.#tasks.isArchivedThread(threadId),
         shortRoutineCache: (agentId) => this.#routines.runsTooFarApartForLongCache(agentId),
         logRecovery: (agentId, provider, outcome) =>
@@ -3282,6 +3278,13 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       appChrome: (agentId, threadId, deliveries) => this.#tools.appChrome(agentId, threadId, deliveries),
       sendsVoiceAudio: (provider) => this.#sendsVoiceAudio?.(provider) === true,
       sharedComputers: (memberId) => this.#sharedComputers(memberId),
+      bigFiles: (agent) =>
+        agent.runnerId && this.#runners
+          ? this.#runners.notCopied(agent, agent.runnerId).pipe(
+              Effect.map(bigFilesTurnNote),
+              Effect.orElseSucceed(() => undefined),
+            )
+          : Effect.succeed(undefined),
       senderRole: (memberId) => this.#senderRole(memberId),
       closedQuestions: (deliveryId) => this.#closedQuestionNotes.get(deliveryId)?.titles ?? [],
       personAnswers: (delivery) => this.#teammateQuestions.personAnswers(delivery),

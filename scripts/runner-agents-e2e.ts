@@ -1,5 +1,14 @@
 import { randomUUID } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -79,7 +88,7 @@ const whenReleased = (step, run) => {
       const turnId = startTurn(message);
       lastTurns.set(params.threadId, turnId);
       fs.writeFileSync(${JSON.stringify(root)} + "/rollout-" + (onRunner ? "runner-" : "home-") + params.threadId, "");
-      log({ step, pid: process.pid, model: params.model, roots: params.runtimeWorkspaceRoots, steps: [...text.matchAll(/make report-on-([a-z]+)/g)].map((found) => found[1]) });
+      log({ step, pid: process.pid, model: params.model, roots: params.runtimeWorkspaceRoots, steps: [...text.matchAll(/make report-on-([a-z]+)/g)].map((found) => found[1]), bigFiles: /<openbot_big_files>[^]*?<\\/openbot_big_files>/.exec(text)?.[0] });
       const place = onRunner ? "runner" : "home";
       const error = fs.existsSync(${JSON.stringify(root)} + "/limit-" + place) ? ${JSON.stringify(LIMIT)} : fs.existsSync(${JSON.stringify(root)} + "/refused-" + place) ? ${JSON.stringify(SIGN_IN)} : fs.existsSync(${JSON.stringify(root)} + "/broken-" + place) ? ${JSON.stringify(BROKEN)} : null;
       if (error) {
@@ -192,6 +201,7 @@ interface FakeEntry {
   readonly model?: string;
   readonly instructions?: string;
   readonly steps?: readonly string[];
+  readonly bigFiles?: string;
   readonly roots?: readonly string[];
   readonly archived?: string;
   readonly place?: "home" | "runner";
@@ -1723,6 +1733,39 @@ async function quitDuringStart(): Promise<void> {
   await world.close();
 }
 
+async function bigFilesKnown(): Promise<void> {
+  const world = await newWorld("agents-big");
+  const { agents, close } = await world.openHome();
+  const agent = await createAgent(agents, "Ada");
+  await choose(agents, agent.id, null, RUNNER_ID);
+  const told = async (step: string) => {
+    await send(agents, agent.id, `STEP:${step}`);
+    await waitForIdle(agents, agent.id);
+    return world.starts(step)[0]?.bigFiles;
+  };
+  const before = await told("small");
+  writeFileSync(join(agent.workspacePath, "late.bin"), "l".repeat(21 * 1024 * 1024));
+  const added = await told("added");
+  check(
+    "an agent in an open chat learns of a big file before it works",
+    before === undefined && added?.includes('"late.bin" (21 MB)') === true,
+    [before, added],
+  );
+  check("the same list is not sent again", (await told("same")) === undefined, world.starts("same"));
+  writeFileSync(join(world.root, "ask"), JSON.stringify({ tool: "read_agent", arguments: { path: "late.bin" } }));
+  await told("ask");
+  const [homeId = ""] = readdirSync(world.runnerRoot);
+  const file = join(world.runnerRoot, homeId, "Agents", agent.id, "late.bin");
+  check("the agent gets the file with its path only", existsSync(file) && !existsSync(`${file}.not-copied`), file);
+  check(
+    "then the agent learns that no file is missing",
+    (await told("after"))?.includes("All your files are on this computer") === true,
+    world.starts("after"),
+  );
+  await close();
+  await world.close();
+}
+
 async function ownerOnlyChoices(): Promise<void> {
   const asked: string[] = [];
   const chat = { agentRunnerId: null, runnerId: null, runnerName: null, homeName: "Mac", sync: null, problem: null };
@@ -1772,6 +1815,7 @@ async function ownerOnlyChoices(): Promise<void> {
 }
 
 const scenarios = {
+  bigFilesKnown,
   ownerOnlyChoices,
   quitDuringStart,
   choiceDuringOutlook,

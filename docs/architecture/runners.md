@@ -143,6 +143,13 @@ with the hashes of the last copy (`runner-sync/`):
   problem in the chat when a file does not arrive in two copies. Only a refusal stops the copy. When the link is lost during
   a turn, the copy waits and continues with the same piece, so an agent does not start with old files and the result files
   are at home when the turn ends. A write or a delete that is repeated because its answer was lost changes nothing.
+- **Big files** come only when the agent asks. A file over 20 MB that is not on the runner gets a marker there: a small text file
+  with `.not-copied` after its name. Markers never go home. In a Git project the limit is 100 MB, so that an agent does not commit
+  the marker of a smaller file. The agent learns of these files in three ways: the marker, a rule in its instructions, and a list
+  in the turn (`<openbot_big_files>`), which `TurnContext` sends when it is new or changed. The list is read before each turn, because
+  Codex keeps the instructions of an open chat. `openbot.read_agent` with only a path brings the file. When the copy takes more than
+  45 seconds, the tool says how much arrived and the agent calls it again. After that the file is copied like the others. A new file
+  over 100 MB on the runner stays there, and the chat shows it. The limit for one file is 4 GB.
 - Two runners can copy the same folder at the same time. `SyncFolder` checks and replaces a file as one step, so the
   second version becomes a conflict copy. `FolderSync` lets one runner at a time copy the repositories of a folder and
   makes a new plan when another runner brought work home. A runner waits 10 seconds at most and then tries at the next copy.

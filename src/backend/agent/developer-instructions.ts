@@ -381,6 +381,7 @@ function sectionTeammateInstructions(section: SectionTeammates): string[] {
   ];
 }
 
+export const BIG_FILES_START = "<openbot_big_files>";
 const TEAMMATES_BLOCK_START = "<openbot_section_teammates>";
 
 export function sectionTeammatesUpdate(
@@ -729,6 +730,7 @@ export function isTurnContextBlock(text: string): boolean {
   return [
     LOCAL_TIME_START,
     SHARED_COMPUTERS_START,
+    BIG_FILES_START,
     "<openbot_api_reference>",
     MEMORY_BLOCK_START,
     MEMORY_UPDATE_START,

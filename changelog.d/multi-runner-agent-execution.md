@@ -17,4 +17,5 @@
   or upload an image. The model picker shows them.
 - Memories, chats and channels stay on one computer, so all agents share the same knowledge. The
   files of the agent and the shared folder are copied between the two computers, with no need for
-  Git. When a file changed on both, OpenBot keeps both versions. Deleted files stay recoverable for 30 days.
+  Git. A file over 20 MB is copied only when the agent needs it; the agent knows that it exists and gets it by itself.
+  When a file changed on both, OpenBot keeps both versions. Deleted files stay recoverable for 30 days.

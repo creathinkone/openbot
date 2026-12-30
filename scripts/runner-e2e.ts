@@ -20,7 +20,7 @@ import { type DynamicRecord, isDynamicRecord } from "@openbot/contracts/runtime-
 import { decodeRunnerLooks, decodeSaveRunnerLook } from "@openbot/contracts/team-protocol/runner-choices-v1";
 import { decodeRunnerListFilesAnswer, RUNNER_CODECS, RUNNER_ROUTES } from "@openbot/contracts/team-protocol/runner-v1";
 import { Effect } from "effect";
-import { runnerInstructions } from "../src/backend/agent/runner-files-tool";
+import { bigFilesTurnNote } from "../src/backend/agent/runner-files-tool";
 import { FolderSync } from "../src/backend/runners/folder-sync";
 import { runnerVariables } from "../src/backend/runners/runner-environment";
 import { RunnerFailure, RunnerRefused } from "../src/backend/runners/runner-failure";
@@ -1117,7 +1117,7 @@ async function bigFiles(): Promise<void> {
   const film = join(there, "media", "film.mp4");
   check(
     "a big file is not copied, and a marker in its place says how to get it",
-    !existsSync(film) && text(marker(film))?.includes('read_agent with the path "media/film.mp4"') === true,
+    !existsSync(film) && text(marker(film))?.includes('read_agent with {"path": "media/film.mp4"}') === true,
     text(marker(film)),
   );
   check(
@@ -1125,10 +1125,11 @@ async function bigFiles(): Promise<void> {
     text(marker(join(away, "Shared", "archive.zip")))?.includes('"Shared/archive.zip"') === true,
   );
   check("a big file of a Git project is copied", existsSync(join(there, "app", "model.bin")));
-  const listed = service.notCopied(cleo, RUNNER_ID).map(({ path }) => path);
-  const told = runnerInstructions("Office", "MacBook", service.notCopied(cleo, RUNNER_ID));
+  const waiting = await run(service.notCopied(cleo, RUNNER_ID));
+  const listed = waiting.map(({ path }) => path);
+  const told = bigFilesTurnNote(waiting);
   check(
-    "the instructions of the agent name each big file",
+    "the agent is told the name and size of each big file",
     listed.join() === "media/film.mp4,Shared/archive.zip" && listed.every((path) => told.includes(`"${path}" (21 MB)`)),
     listed,
   );

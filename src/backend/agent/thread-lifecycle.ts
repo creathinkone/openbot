@@ -369,7 +369,7 @@ export interface ThreadLifecycleHooks {
   threadAgent(agent: AgentSummary, threadId: string): AgentSummary;
   sessionRunner?(externalThreadId: string): string | null;
   sessionStarted?(externalThreadId: string, runnerId: string | null): void;
-  runnerInstructions?(agent: AgentSummary, runnerId: string): string;
+  runnerInstructions?(runnerId: string): string;
   continuesSession?(externalThreadId: string): boolean;
   isArchivedThread(threadId: string): boolean;
   shortRoutineCache(agentId: string): boolean;
@@ -2286,8 +2286,7 @@ export class ThreadLifecycle {
       this.#store.agentDefaults(),
       options,
     );
-    const runner =
-      client.onRunner && agent.runnerId ? this.#hooks.runnerInstructions?.(agent, agent.runnerId) : undefined;
+    const runner = client.onRunner && agent.runnerId ? this.#hooks.runnerInstructions?.(agent.runnerId) : undefined;
     const instructions = runner ? `${ownInstructions}\n\n${runner}` : ownInstructions;
     return client.turnContext === true
       ? {

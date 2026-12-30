@@ -267,8 +267,6 @@ export class RunnerService {
       return yield* runnerFailed(
         sourceText("error.runner.providerSignIn", { provider: providerName, name: opened.computer.name }),
       );
-    for (const folder of [this.#folderOf(agent.workspacePath), SHARED_FOLDER])
-      if (folder !== null) yield* this.#sync.findNotCopied(runnerId, folder).pipe(Effect.ignore);
     const configDirectory = join(this.#userDataPath, "runner-state", runnerId);
     yield* runnerIO(() => mkdir(configDirectory, { recursive: true, mode: 0o700 }));
     const launch = (options: ProcessLaunchOptions) => {
@@ -814,17 +812,17 @@ export class RunnerService {
     }
   });
 
-  notCopied(agent: Pick<AgentSummary, "workspacePath">, runnerId: string): { path: string; size: number }[] {
+  readonly notCopied = Effect.fn("RunnerService.notCopied")(function* (
+    this: RunnerService,
+    agent: Pick<AgentSummary, "workspacePath">,
+    runnerId: string,
+  ) {
     const workspace = this.#folderOf(agent.workspacePath);
     if (workspace === null) return [];
-    return [
-      ...this.#sync.notCopied(runnerId, workspace).map(({ path, size }) => ({
-        path: path.slice(workspace.length + 1),
-        size,
-      })),
-      ...this.#sync.notCopied(runnerId, SHARED_FOLDER).map(({ path, size }) => ({ path, size })),
-    ];
-  }
+    const own = yield* this.#sync.notCopied(runnerId, workspace);
+    const shared = yield* this.#sync.notCopied(runnerId, SHARED_FOLDER);
+    return [...own.map((file) => ({ ...file, path: file.path.slice(workspace.length + 1) })), ...shared];
+  }).bind(this);
 
   readonly #copyFetched = Effect.fn("RunnerService.copyFetched")(function* (
     this: RunnerService,

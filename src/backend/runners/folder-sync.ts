@@ -106,7 +106,7 @@ function markerText({ path, size }: RunnerFileEntry): string {
   const asked = JSON.stringify(path.replace(/^Agents\/[^/]+\//u, ""));
   return [
     `This is not the file. ${path.slice(path.lastIndexOf("/") + 1)} is ${Math.ceil(size / (1024 * 1024))} MB, so OpenBot did not copy it to this computer.`,
-    `To get it here, call openbot.read_agent with the path ${asked}. Then open the file at its usual place.`,
+    `To get it here, call openbot.read_agent with {"path": ${asked}} and no agentId. Then open the file at its usual place.`,
     "",
   ].join("\n");
 }
@@ -146,7 +146,6 @@ export class FolderSync {
   readonly #recordsDirectory: string;
   readonly #locks = new Map<string, Semaphore.Semaphore>();
   readonly #repositoryTurns = new Map<string, RepositoryTurn>();
-  readonly #notCopied = new Map<string, readonly RunnerFileEntry[]>();
   readonly #lockedRepositories = new Map<string, readonly string[]>();
 
   constructor(options: FolderSyncOptions) {
@@ -254,7 +253,6 @@ export class FolderSync {
       );
       if (!copied) counts.unfinished += plan.repositories.length;
     }).pipe(Effect.onExit(() => save));
-    this.#notCopied.set(record, plan.notCopied);
     yield* this.#mark(runner.side, plan.notCopied, markers);
     if (total > 0)
       logger.info("Synchronized a folder with a runner.", {
@@ -306,11 +304,7 @@ export class FolderSync {
     );
   });
 
-  notCopied(runnerId: string, folder: string): readonly RunnerFileEntry[] {
-    return this.#notCopied.get(this.#recordPath(runnerId, folder)) ?? [];
-  }
-
-  readonly findNotCopied = Effect.fn("FolderSync.findNotCopied")(function* (
+  readonly notCopied = Effect.fn("FolderSync.notCopied")(function* (
     this: FolderSync,
     runnerId: string,
     folder: string,
@@ -318,10 +312,7 @@ export class FolderSync {
     const record = this.#recordPath(runnerId, folder);
     const saved = (yield* readVersionedJsonFile(record, RECORD_FORMAT)).value;
     const { listing } = withoutMarkers(yield* this.#home.list(folder));
-    this.#notCopied.set(
-      record,
-      filesNotCopied(listing.files, (path) => saved?.files.has(path) === true),
-    );
+    return filesNotCopied(listing.files, (path) => saved?.files.has(path) === true);
   });
 
   #repositoryTurn(folder: string): RepositoryTurn {
