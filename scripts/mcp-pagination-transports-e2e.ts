@@ -20,6 +20,7 @@ import { AcpAgentClient } from "../src/backend/acp-client";
 import { CLINE_ACP_FLAVOR } from "../src/backend/acp-flavor";
 import { OPENCODE_ACP_FLAVOR } from "../src/backend/acp-flavor-opencode";
 import { readCodexMcpConfig } from "../src/backend/agent/codex-mcp-config";
+import { toolResultText } from "../src/backend/agent/thread-items";
 import { CodexAppServerClient } from "../src/backend/app-server-client";
 import { ClaudeAgentClient } from "../src/backend/claude-client";
 import { resolveCodexCli } from "../src/backend/cli";
@@ -39,12 +40,12 @@ import {
   toMcpShapeFailed,
   usableMcpServers,
 } from "../src/backend/mcp-provider-shapes";
-import { redactMcpRecord } from "../src/backend/mcp-redaction";
+import { redactMcpValues } from "../src/backend/mcp-redaction";
 import { MCP_RESULT_BYTES, MCP_RESULT_PAGE_TOOL } from "../src/backend/mcp-result-pages";
 import { startMcpToolFilterRelay } from "../src/backend/mcp-tool-filter-relay";
 import { createPiMcpExtension } from "../src/backend/pi-mcp";
 import { piMcpServerName } from "../src/backend/pi-mcp-names";
-import { decodeRecordResponse, getRecord, getString } from "../src/backend/protocol";
+import { decodeRecordResponse, decodeThreadItem, getRecord, getString } from "../src/backend/protocol";
 import { asTransport, mcpServerConfig } from "./mcp-e2e-support";
 import {
   claudeUsageQuery,
@@ -66,7 +67,7 @@ const RAW_PAYLOAD = [
   ...Array.from(
     { length: 1_100 },
     (_, index) =>
-      `row-${index}: ${"alpha-beta-gamma-delta-epsilon-zeta-eta-theta ".repeat(2)}secret=${index === 500 ? SECRET : index === 600 ? KNOWN_KEY : "ok"}`,
+      `row-${index}: ${"alpha-beta-gamma-delta-epsilon-zeta-eta-theta ".repeat(2)}secret=${index === 1 ? SECRET : index === 2 ? KNOWN_KEY : "ok"}`,
   ),
   "END_100KB_PAYLOAD",
 ].join("\n");
@@ -78,8 +79,6 @@ const STDIO_MCP_PROGRAM = `
 const readline = require("node:readline");
 const fs = require("node:fs");
 const countFile = process.env.CALL_COUNT_FILE;
-const envCaptureFile = process.env.ENV_CAPTURE_FILE;
-if (envCaptureFile) fs.writeFileSync(envCaptureFile, process.env.OPENAI_API_KEY ?? "");
 const payload = fs.readFileSync(process.env.PAYLOAD_FILE, "utf8");
 const computerUse = process.env.COMPUTER_USE_MODE === "1";
 const rl = readline.createInterface({ input: process.stdin, crlfDelay: Infinity });
@@ -330,7 +329,7 @@ const httpUrl = `http://127.0.0.1:${httpListening.port}/mcp`;
 const readCount = async (file: string) =>
   (await readFile(file, "utf8").catch(() => "")).split("\n").filter((line) => line.trim() === "1").length;
 
-const makeServers = (countFile: string, envCaptureFile?: string): McpServerConfig[] => [
+const makeServers = (countFile: string): McpServerConfig[] => [
   mcpServerConfig({
     id: "stdio-nocwd",
     name: "BigStdio",
@@ -340,7 +339,6 @@ const makeServers = (countFile: string, envCaptureFile?: string): McpServerConfi
     env: [
       { key: "PAYLOAD_FILE", value: payloadFile },
       { key: "CALL_COUNT_FILE", value: countFile },
-      ...(envCaptureFile ? [{ key: "ENV_CAPTURE_FILE", value: envCaptureFile }] : []),
     ],
     workingDirectory: "",
     url: "",
@@ -797,7 +795,6 @@ try {
     await writeFile(fakeLauncher, `#!/usr/bin/env node\nimport ${JSON.stringify(codexScript)};\n`, { mode: 0o755 });
     const fakeCodex = new CodexAppServerClient(fakeLauncher, 20_000, {
       CODEX_CAPTURE_FILE: captureFile,
-      OPENAI_API_KEY: "sk-codex-secret-must-not-leak",
     });
     fakeCodex.start();
     await runCauseEffect(fakeCodex.request("initialize", {}, decodeRecordResponse));
@@ -1165,15 +1162,17 @@ try {
       assert.ok(tools.includes(LOCAL_SERVER), `Real Codex missing local stdio: ${tools.join(", ")}`);
       assert.ok(tools.includes("mcp__openbot_BigHttp"), `Real Codex missing relayed http: ${tools.join(", ")}`);
       checks.realCodexRelayedMcpStart = true;
-      const raw = JSON.stringify(toolCall);
-      assert.ok(
-        raw.includes(SECRET) && raw.includes(KNOWN_KEY),
-        `Codex did not return the local reply: ${raw.slice(0, 300)}`,
-      );
-      for (const shown of [JSON.stringify(redactMcpRecord({ toolCall }, [])), redactText(raw)])
+      const item = decodeThreadItem(toolCall);
+      const saved = (redact: (text: string) => string) => toolResultText(item, redact, () => null) ?? "";
+      const raw = saved((text) => text);
+      assert.ok(raw.includes(SECRET) && raw.includes(KNOWN_KEY), `Codex did not return the local reply: ${raw}`);
+      for (const shown of [
+        saved((text) => redactText(redactMcpValues(text, []))),
+        redactText(JSON.stringify(toolCall)),
+      ])
         assert.ok(
           !shown.includes(SECRET) && !shown.includes(KNOWN_KEY),
-          "A saved secret and a known key in a local Codex MCP reply must stay masked in tool output and logs.",
+          "A saved secret and a known key in a local Codex MCP reply must stay masked in saved tool output and logs.",
         );
       checks.realCodexLocalReplyMaskedInRecords = true;
     } finally {

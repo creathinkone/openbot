@@ -1960,9 +1960,10 @@ OpenBot does not save the driver socket, environment, or credentials in that ent
 
 All Codex chats of an account share this file, and Codex merges it again with the settings of each
 open chat before a model request. An entry with both a `command` and a `url` stops the chat with
-"failed to load workspace requirements: invalid data". So the entry of an MCP server has the same
-form for each agent: a local server is always a `command`, and Codex starts it without OpenBot's
-paging relay. A chat does not carry OpenBot's turned-off entries of servers that it does not use.
+"failed to load workspace requirements: invalid data". So the form of an entry depends only on the
+saved type of the server, never on the agent: a local server is always a `command`, and Codex starts
+it without OpenBot's paging relay. The form still changes when the user changes the saved type. A
+chat does not carry OpenBot's turned-off entries of servers that it does not use.
 
 The thread configuration enables the running driver and supplies its current command, arguments,
 and environment. It also carries the saved per-tool settings, including `set_value.approval_mode`.
