@@ -2928,7 +2928,10 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
   ): Effect.fn.Return<void, ProviderClientOperationError> {
     const drop = yield* this.#readTurnDrop(threadId);
     if (drop && (yield* this.#startDroppingThread(threadId, config, drop))) return;
-    if (drop) yield* this.#forgetTurnDrop(threadId);
+    if (drop) {
+      yield* this.#forgetTurnDrop(threadId);
+      yield* this.#forgetRemovedWork(threadId);
+    }
     yield* this.#startThread(threadId, config, true);
   });
 
@@ -2981,6 +2984,7 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
       refused.promptUuid,
       this.#historyOptions,
     ).pipe(Effect.catch(() => Effect.succeed(null)));
+    if (anchor !== null && refused.hadWork) yield* this.#saveRemovedWork(threadId);
     if (anchor !== null)
       yield* this.#saveTurnDrop(threadId, { resumeSessionAt: anchor, resumeDropsTurn: refused.promptUuid });
     yield* this.#threads.wake(threadId).pipe(toProviderClientOperationError);
@@ -2992,7 +2996,6 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
             : "Claude did not accept the drop of the refused message.",
         ),
       );
-    if (refused.hadWork) yield* this.#saveRemovedWork(threadId);
     yield* this.discardPreparedCompaction(threadId);
     this.#turnContext.resend(threadId);
     this.#turnContext.forgetUserLanguage(threadId);

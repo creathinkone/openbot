@@ -4014,7 +4014,7 @@ export class ChannelService {
               state,
               pendingRevision: null,
               pendingOutcome: null,
-              ...(refused ? { refused: true as const } : {}),
+              ...(refused ? { refusedMessageIds: this.#unansweredMessages(task, assignment) } : {}),
             },
           ],
           tasks: updated,
@@ -4026,6 +4026,14 @@ export class ChannelService {
       this.#reportFailure(updated.find((item) => item.id === task.id));
       yield* this.#releaseHeldAgents([assignment.agentId]);
     });
+  }
+
+  #unansweredMessages(task: ChannelTask, assignment: ChannelAssignment): string[] {
+    const answered = this.store
+      .agentAssignments(assignment.channelId, assignment.agentId)
+      .findLast((item) => item.taskId === task.id && item.state === "completed")?.requestMessageId;
+    const unanswered = task.sourceMessageIds.slice(answered ? task.sourceMessageIds.lastIndexOf(answered) + 1 : 0);
+    return [...new Set([...unanswered, assignment.requestMessageId ?? task.requestMessageId])];
   }
 
   readonly #manage = Effect.fn("ChannelService.manage")(function* (

@@ -573,19 +573,19 @@ export class ChannelHistory {
       const anyRefused = yield* channelSync(() =>
         dependencies.store
           .assignmentsInStates(channel.id, ["failed"])
-          .some((attempt) => attempt.refused === true && attempt.agentId === agent.id),
+          .some((attempt) => attempt.refusedMessageIds && attempt.agentId === agent.id),
       );
       const attempts = anyRefused
         ? yield* channelSync(() => dependencies.store.agentAssignments(channel.id, agent.id))
         : [];
       const refusedRequests = new Map<string, string[]>();
       const refusedTurns = new Set<string>();
-      for (const { taskId, state, refused, turnId, requestMessageId } of attempts) {
+      for (const { taskId, state, turnId, refusedMessageIds } of attempts) {
         if (taskId === task.id) continue;
         if (state === "completed") refusedRequests.delete(taskId);
-        if (!refused) continue;
+        if (!refusedMessageIds) continue;
         if (turnId) refusedTurns.add(turnId);
-        if (requestMessageId) refusedRequests.set(taskId, [...(refusedRequests.get(taskId) ?? []), requestMessageId]);
+        refusedRequests.set(taskId, [...(refusedRequests.get(taskId) ?? []), ...refusedMessageIds]);
       }
       const refusedMessages = new Set([...refusedRequests.values()].flat());
       const refusedHere = ({ id, message }: ChannelMessage) =>
