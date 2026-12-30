@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import type { ConversationMessage, QueueDelivery } from "@openbot/contracts/ipc";
 import { createOpenBotLogger } from "@openbot/logging";
 import { connectChannelE2e, writeReport } from "./channel-e2e-support";
 
@@ -190,6 +191,116 @@ const CASES: Case[] = [
   },
 ];
 
+type ShownStep =
+  | { do: "ask"; dictation?: true }
+  | { do: "show" | "start" | "end" | "continue"; turn: string }
+  | { do: "wait" }
+  | { do: "interrupt" };
+
+interface ShownCase {
+  name: string;
+  steps: ShownStep[];
+  expected: string[];
+}
+
+type ShownReply = Pick<ConversationMessage, "id" | "turnId" | "author" | "status" | "text" | "createdAt">;
+
+type ShownEvent =
+  | {
+      type: "queue-changed";
+      snapshot: { agentId: string; deliveries: Pick<QueueDelivery, "id" | "status" | "turnId">[] };
+    }
+  | { type: "turn-started"; turnId: string; origin: "user" }
+  | {
+      type: "turn-completed";
+      turnId: string;
+      origin: "user";
+      status: "completed";
+      continues?: boolean;
+      answersUser?: boolean;
+    };
+
+const SHOWN_CASES: ShownCase[] = [
+  {
+    name: "shown reply is read once before its turn ends",
+    steps: [
+      { do: "ask" },
+      { do: "start", turn: "a" },
+      { do: "show", turn: "a" },
+      { do: "wait" },
+      { do: "end", turn: "a" },
+      { do: "wait" },
+    ],
+    expected: ["read a", "finished a", "turn ended a", "listening"],
+  },
+  {
+    name: "shown reply is not cut when the turn ends during the reading",
+    steps: [
+      { do: "ask" },
+      { do: "start", turn: "a" },
+      { do: "show", turn: "a" },
+      { do: "end", turn: "a" },
+      { do: "wait" },
+    ],
+    expected: ["read a", "turn ended a", "finished a", "listening"],
+  },
+  {
+    name: "continued work does not cut the shown reply and its reply is read after it",
+    steps: [
+      { do: "ask" },
+      { do: "start", turn: "a" },
+      { do: "show", turn: "a" },
+      { do: "continue", turn: "a" },
+      { do: "start", turn: "b" },
+      { do: "show", turn: "b" },
+      { do: "wait" },
+      { do: "end", turn: "b" },
+      { do: "wait" },
+    ],
+    expected: ["read a", "turn ended a", "finished a", "read b", "finished b", "turn ended b", "listening"],
+  },
+  {
+    name: "interrupted shown reply is not read again",
+    steps: [
+      { do: "ask" },
+      { do: "start", turn: "a" },
+      { do: "show", turn: "a" },
+      { do: "interrupt" },
+      { do: "end", turn: "a" },
+      { do: "wait" },
+    ],
+    expected: ["read a", "cut a", "turn ended a", "listening"],
+  },
+  {
+    name: "dictated message waits for the end of the turn",
+    steps: [
+      { do: "ask", dictation: true },
+      { do: "start", turn: "a" },
+      { do: "show", turn: "a" },
+      { do: "wait" },
+      { do: "end", turn: "a" },
+      { do: "wait" },
+    ],
+    expected: ["turn ended a", "read a", "finished a", "listening"],
+  },
+];
+
+const SPEECH_PATH = "/src/features/speech/";
+const STAND_IN = `shown-reply-e2e-${Date.now()}`;
+const STAND_INS: Record<string, string> = {
+  "speech-port.ts": `export const speechPort = () => window.shownReplyE2E.port;`,
+  "speech-playback.ts": `
+    const voice = window.shownReplyE2E.voice;
+    const none = () => undefined;
+    export const untilSpeechStopsPlaying = voice.quiet;
+    export const stopSpeech = voice.stop;
+    export const readAloud = voice.read;
+    export const speechReading = () => null;
+    export { none as loadRecording, none as pauseSpeech, none as playRecording, none as playSpokenReply,
+      none as prepareFirstPart, none as recordingSummary, none as releaseSpeech, none as resumeSpeech,
+      none as seekSpeech, none as setUpcomingReading };`,
+};
+
 const logger = createOpenBotLogger("voice-late-card-answer-e2e");
 const { page, close } = await connectChannelE2e("voice-late-card-answer-e2e");
 
@@ -286,7 +397,118 @@ const results = await page.evaluate(
   { cases: CASES, serverId: SERVER_ID, threadId: THREAD_ID },
 );
 
-const checks = results.outcomes.map((outcome) => ({
+await page.route(`**/*${STAND_IN}*`, async (route) => {
+  const url = new URL(route.request().url());
+  const standIn = STAND_INS[url.pathname.slice(SPEECH_PATH.length)];
+  if (standIn) return route.fulfill({ contentType: "text/javascript", body: standIn });
+  const response = await fetch(`${url.origin}${url.pathname}`);
+  const source = (await response.text()).replace(
+    /(from\s+")([^"?]*\/(speech-port|speech-playback)\.ts)[^"]*"/gu,
+    `$1$2?${STAND_IN}"`,
+  );
+  return route.fulfill({ contentType: "text/javascript", body: source });
+});
+
+const shownOutcomes = await page.evaluate(
+  async ({ cases, serverId, threadId, moduleUrl }) => {
+    const messages: ShownReply[] = [];
+    let log: string[] = [];
+    let playing: { name: string; done: () => void; ended: Promise<void> } | undefined;
+    const finish = (how: string) => {
+      const current = playing;
+      if (!current) return;
+      playing = undefined;
+      log.push(`${how} ${current.name}`);
+      current.done();
+    };
+    Object.assign(window, {
+      shownReplyE2E: {
+        port: {
+          voice: { getSpeechSettings: async () => ({ readReplies: true }), warmSpeech: async () => undefined },
+          agent: { readConversationPage: async () => ({ messages }), listQueue: async () => ({ deliveries: [] }) },
+        },
+        voice: {
+          stop: () => finish("cut"),
+          quiet: async () => {
+            while (playing) await playing.ended;
+          },
+          read: async (text: string) => {
+            finish("cut");
+            const name = text.split(" ").at(-1)?.replace(".", "") ?? "";
+            log.push(`read ${name}`);
+            const { promise, resolve } = Promise.withResolvers<void>();
+            playing = { name, done: resolve, ended: promise };
+            const timer = setTimeout(() => finish("finished"), 400);
+            await promise;
+            clearTimeout(timer);
+            return { completed: true, firstAudioMs: 0, seconds: 0.4 };
+          },
+        },
+      },
+    });
+    const speech = await import(moduleUrl);
+    const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
+    const outcomes = [];
+    for (const [index, test] of cases.entries()) {
+      const agentId = `shown-reply-e2e-${index}`;
+      const agent = { serverId, agentId };
+      const id = `${agentId}-message`;
+      log = [];
+      messages.length = 0;
+      const stop = speech.onDictatedReplyEnd(() => log.push("listening"));
+      const send = (event: ShownEvent) =>
+        speech.readDictatedReplies({ agentId, threadId, ...event }, serverId, () => true);
+      const queue = (status: QueueDelivery["status"], turnId: string | null) =>
+        send({ type: "queue-changed", snapshot: { agentId, deliveries: [{ id, status, turnId }] } });
+      const ended = (turnId: string, continues: boolean) => {
+        log.push(`turn ended ${turnId}`);
+        const answersUser = continues ? { continues } : { answersUser: true };
+        send({ type: "turn-completed", turnId, status: "completed", origin: "user", ...answersUser });
+      };
+      for (const step of test.steps) {
+        if (step.do === "ask") {
+          speech.noteDictatedMessage(agent, "Tell me the day.", { always: !step.dictation });
+          speech.claimDictatedSend(agent)?.(id);
+        } else if (step.do === "start") {
+          queue("running", step.turn);
+          send({ type: "turn-started", turnId: step.turn, origin: "user" });
+        } else if (step.do === "show") {
+          const text = `This is the reply of turn ${step.turn}.`;
+          const createdAt = new Date().toISOString();
+          messages.push({
+            id: step.turn,
+            turnId: step.turn,
+            author: "assistant",
+            status: "completed",
+            text,
+            createdAt,
+          });
+          queue("completed", step.turn);
+          await pause(50);
+        } else if (step.do === "continue") {
+          queue("queued", null);
+          ended(step.turn, true);
+        } else if (step.do === "end") ended(step.turn, false);
+        else if (step.do === "interrupt") speech.dropDictatedReply(agent);
+        else await pause(1_000);
+      }
+      stop();
+      speech.dropDictatedReply(agent);
+      speech.forgetVoiceTurns(agent);
+      outcomes.push({ name: test.name, read: log, expected: test.expected });
+    }
+    return outcomes;
+  },
+  {
+    cases: SHOWN_CASES,
+    serverId: SERVER_ID,
+    threadId: THREAD_ID,
+    moduleUrl: `${SPEECH_PATH}speech-replies.ts?${STAND_IN}`,
+  },
+);
+await page.unroute(`**/*${STAND_IN}*`);
+
+const checks = [...results.outcomes, ...shownOutcomes].map((outcome) => ({
   ...outcome,
   passed: JSON.stringify(outcome.read) === JSON.stringify(outcome.expected),
 }));

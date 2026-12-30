@@ -87,6 +87,7 @@ interface DictatedMessage {
   deliveryTurnId: string | undefined;
   continuedTurnId: string | undefined;
   continuedTurnIds: readonly string[];
+  shownTurnId: string | undefined;
   endedTurns: Map<string, AgentTurnCompletedEvent>;
   queued: boolean;
   nextRunTimer: ReturnType<typeof setTimeout> | undefined;
@@ -274,6 +275,7 @@ export function noteDictatedMessage(
     deliveryTurnId: undefined,
     continuedTurnId: undefined,
     continuedTurnIds: [],
+    shownTurnId: undefined,
     endedTurns: new Map(),
     queued: false,
     nextRunTimer: undefined,
@@ -536,6 +538,7 @@ export function readDictatedReplies(
     if (!message) return;
     message.deliveries = event.snapshot.deliveries;
     followDelivery(agent, message);
+    void readShownAnswer(agent, message);
     return;
   }
   if (event.type === "browser-takeover-requested") {
@@ -551,8 +554,9 @@ export function readDictatedReplies(
       else if (event.origin === "user") followLateCardAnswer(key, event.turnId);
     }
     if (event.origin === "routine" || event.origin === "agent" || event.origin === "unknown") return;
-    if (isMainThread(event.agentId, event.threadId)) stopRepliesOf(agent);
     const message = dictated.get(key);
+    if (isMainThread(event.agentId, event.threadId) && !continuesShownAnswer(message, event.turnId))
+      stopRepliesOf(agent);
     if (!message || (message.turnId && message.turnId !== event.turnId)) return;
     clearTimeout(message.nextRunTimer);
     if (waitsForTurn(message, event.turnId)) {
@@ -577,6 +581,30 @@ export function readDictatedReplies(
   const read = readCallAnswer(agent, event);
   if (!read) readAnsweringTurn(agent, event);
   if (message && !message.turnId) message.endedTurns.set(event.turnId, read ? { ...event, quiet: true } : event);
+}
+
+function continuesShownAnswer(message: DictatedMessage | undefined, turnId: string): boolean {
+  if (!message?.shownTurnId || message.shownTurnId !== message.continuedTurnId) return false;
+  return deliveryOf(message)?.turnId === turnId;
+}
+
+async function readShownAnswer(agent: SpeechAgent, message: DictatedMessage): Promise<void> {
+  const key = agentKey(agent);
+  const { turnId } = message;
+  const delivery = deliveryOf(message);
+  if (!message.always || message.channel || !turnId || message.shownTurnId === turnId) return;
+  if (delivery?.status !== "completed" || delivery.turnId !== turnId) return;
+  message.shownTurnId = turnId;
+  const answer = await loadTurnAnswer(agent, turnId).catch(() => undefined);
+  if (dictated.get(key) !== message || message.turnId !== turnId || answer?.status !== "completed") return;
+  if (!speechTextFromMarkdown(answer.text)) return;
+  const read = readUpdatesOf(key, turnId);
+  skipWaitingUpdates(agent, read);
+  if (read.ids.has(answer.id) && !read.skippedIds.has(answer.id)) return;
+  read.ids.add(answer.id);
+  read.skippedIds.delete(answer.id);
+  const source = { ...agent, messageId: answer.id };
+  await readAfterReadings(answer.text, source, message.language, "voice_conversation", message.prepared);
 }
 
 function noteSendTurnEnd(key: string, turnId: string): void {

@@ -806,6 +806,12 @@ thread closes or another chat takes its place. During a reconnect the client has
 moment, and a member has no known chat access until the client reads the levels again; a thread call
 stays open then. The host checks the access for each request.
 
+In the main chat, the normal voice conversation reads the reply when the chat shows the request as done,
+before the finish check of the turn ends (`readShownAnswer`, #46256). The call goes back to listening when the
+turn ends. When the check sends the agent back to work, the first reply plays to its end and the next reply comes
+after it. A side thread keeps its request open until the check ends, so the voice waits there. A dictated message
+outside a voice conversation also waits.
+
 ### Spoken replies
 
 The phone's own voice conversation sends each request through `spoken-message-v1`. The host adds a
