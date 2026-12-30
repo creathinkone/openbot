@@ -3613,6 +3613,11 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         dropRefusedSession: (agentId, externalThreadId, failedTurnImages, refusedFiles) =>
           this.#threads.dropRefusedProviderSession(agentId, externalThreadId, failedTurnImages, refusedFiles),
         restoreHandoff: (externalThreadId, sent, note) => this.#threads.restoreHandoff(externalThreadId, sent, note),
+        contextRemoved: (externalThreadId) => {
+          this.channels.contextRemoved(externalThreadId);
+          this.messaging.contextCompacted(externalThreadId);
+          this.#browser.contextCompacted?.(externalThreadId);
+        },
         forgetKeptToolPromises: (agentId, externalThreadId) => {
           Effect.runFork(
             this.#threads
