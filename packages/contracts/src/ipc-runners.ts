@@ -77,6 +77,7 @@ export interface RunnerSshRoute {
   address: string;
   connected: boolean;
   problem: string | null;
+  refused: boolean;
 }
 
 export interface ConnectRunnerSshInput {

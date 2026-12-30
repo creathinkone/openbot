@@ -1452,6 +1452,7 @@ const openbotApi: OpenBotDesktopApi = {
     sshRoutes: decodeRunnerSshRoutes,
     connectSsh: decodeRunnerSshRoute,
     disconnectSsh: decodeVoid,
+    retrySsh: decodeVoid,
     addOverSsh: decodeRunnerSshAdded,
     cancelAddOverSsh: decodeVoid,
     sshProgress: decodeRunnerSshProgress,

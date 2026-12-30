@@ -17,7 +17,16 @@ import {
   runnerDoorKey,
   sameText,
 } from "../runner-door";
-import { endSsh, type SshLaunch, type SshTarget, sshAddress, sshArguments, sshFailed, sshProblem } from "./ssh-command";
+import {
+  endSsh,
+  type SshLaunch,
+  type SshTarget,
+  sshAddress,
+  sshArguments,
+  sshFailed,
+  sshProblem,
+  sshRefused,
+} from "./ssh-command";
 
 const logger = createOpenBotLogger("runner-ssh");
 
@@ -144,6 +153,7 @@ export class SshTunnel {
   #open: OpenDoor | null = null;
   #problem: string | null = null;
   #renewed = false;
+  #refused: Deferred.Deferred<void> | null = null;
   #wake = Deferred.makeUnsafe<void>();
   readonly #inFlight = { reads: 0, requests: 0, uploadBytes: 0 };
   #heardAt = 0;
@@ -160,6 +170,19 @@ export class SshTunnel {
 
   get problem(): string | null {
     return this.#open === null ? this.#problem : null;
+  }
+
+  get refused(): boolean {
+    return this.#refused !== null;
+  }
+
+  retry(): void {
+    const refused = this.#refused;
+    if (!refused) return;
+    this.#refused = null;
+    this.#problem = null;
+    Deferred.doneUnsafe(refused, Effect.void);
+    this.#options.changed();
   }
 
   start(): void {
@@ -288,6 +311,11 @@ export class SshTunnel {
         Effect.catch((failure) => Effect.sync(() => this.#failed(failure))),
         Effect.scoped,
       );
+      if (this.#refused) {
+        yield* Deferred.await(this.#refused);
+        wait = RETRY_FIRST_MS / 2;
+        continue;
+      }
       if (Date.now() - startedAt >= STABLE_MS || (this.#renewed && !renewedBefore)) wait = RETRY_FIRST_MS;
       const woken = yield* Effect.raceFirst(
         Effect.sleep(wait * (0.5 + Math.random() / 2)).pipe(Effect.as(false)),
@@ -303,7 +331,7 @@ export class SshTunnel {
 
   #failed({ cause }: RunnerFailure): void {
     const problem = cause instanceof Error ? cause.message : String(cause);
-    if (problem === this.#problem) return;
+    if (problem === this.#problem && !this.#refused) return;
     this.#problem = problem;
     logger.warn("An SSH connection to a runner did not open.", { problem });
     this.#options.changed();
@@ -314,6 +342,7 @@ export class SshTunnel {
     const door = this.#options.door();
     const port = yield* reservePort();
     let errors = "";
+    let opened = false;
     const child = yield* Effect.acquireRelease(
       Effect.sync(() =>
         launch(
@@ -332,7 +361,10 @@ export class SshTunnel {
       errors = (errors + chunk).slice(-ERRORS_KEPT);
     });
     const ended = Effect.callback<never, RunnerFailure>((resume) => {
-      const done = () => resume(sshFailed(sshProblem(target, errors)));
+      const done = () => {
+        if (!opened && sshRefused(errors)) this.#refused = Deferred.makeUnsafe<void>();
+        resume(sshFailed(sshProblem(target, errors)));
+      };
       const missing = () => resume(sshFailed(sourceText("error.runner.sshMissing")));
       child.once("error", missing);
       child.once("close", done);
@@ -366,6 +398,7 @@ export class SshTunnel {
       yield* Effect.acquireRelease(
         Effect.sync(() => {
           const provenAt = Date.now();
+          opened = true;
           this.#open = { port, door, challenge, provenAt, lost };
           this.#heardAt = provenAt;
           this.#helloMs = provenAt - askedAt;

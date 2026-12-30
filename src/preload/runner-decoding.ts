@@ -82,10 +82,16 @@ export function decodeSavedRunnerSharing(value: unknown): RunnerSharing {
 }
 
 export function decodeRunnerSshRoute(value: unknown): RunnerSshRoute {
-  if (!isDynamicRecord(value) || !isString(value.serverId) || !isString(value.address) || !isBoolean(value.connected))
+  if (
+    !isDynamicRecord(value) ||
+    !isString(value.serverId) ||
+    !isString(value.address) ||
+    !isBoolean(value.connected) ||
+    !isBoolean(value.refused)
+  )
     return invalid();
-  const { serverId, address, connected } = value;
-  return { serverId, address, connected, problem: textOrNull(value.problem) };
+  const { serverId, address, connected, refused } = value;
+  return { serverId, address, connected, problem: textOrNull(value.problem), refused };
 }
 
 export function decodeRunnerSshHosts(value: unknown): RunnerSshHost[] {

@@ -57,6 +57,7 @@ export type ServerRunnerCalls = Pick<
   | "cancelAddOverSsh"
   | "connectSsh"
   | "disconnectSsh"
+  | "retrySsh"
   | "getSharing"
   | "list"
   | "looks"
@@ -251,6 +252,23 @@ export function createServerSharingSection(
     });
   }
 
+  function RetrySsh(retry: { route: RunnerSshRoute | undefined }) {
+    return (
+      <Show when={retry.route?.refused && retry.route.serverId}>
+        {(serverId) => (
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={Boolean(busy())}
+            onClick={() => void run("runner-ssh", async () => props.runner?.retrySsh(serverId()))}
+          >
+            {t("common.tryAgain")}
+          </Button>
+        )}
+      </Show>
+    );
+  }
+
   async function connect(address: string, install: boolean): Promise<void> {
     const calls = props.runner;
     const serverId = props.server.id;
@@ -428,6 +446,7 @@ export function createServerSharingSection(
                   <ItemDescription>{computerStatus(serverId)}</ItemDescription>
                 </ItemContent>
                 <ItemActions>
+                  <RetrySsh route={state.routes.find((route) => route.serverId === serverId)} />
                   <EditLook id={serverId} />
                   <Show when={state.routes.some((route) => route.serverId === serverId)}>
                     <Button
@@ -658,6 +677,7 @@ export function createServerSharingSection(
                     <ItemDescription>{routeStatus(route())}</ItemDescription>
                   </ItemContent>
                   <ItemActions>
+                    <RetrySsh route={route()} />
                     <Button
                       variant="secondary"
                       size="sm"

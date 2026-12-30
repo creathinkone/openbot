@@ -111,11 +111,13 @@ async function startSshd(root: string) {
   let daemon = start();
   const children = new Set<ChildProcess>();
   const delay = { seconds: 0 };
+  const launched = { count: 0 };
   const launch: SshLaunch = (args) => {
     const slow = `sleep ${delay.seconds}; exec ssh "$@"`;
     const child = spawn("/bin/sh", ["-c", slow, "ssh", "-F", file("ssh_config"), ...args], {
       stdio: ["pipe", "pipe", "pipe"],
     });
+    launched.count += 1;
     children.add(child);
     child.once("exit", () => children.delete(child));
     return child;
@@ -131,6 +133,7 @@ async function startSshd(root: string) {
     file,
     launch,
     delay,
+    launched,
     children,
     stop: () => daemon.kill("SIGTERM"),
     restart: () => {
@@ -462,6 +465,34 @@ async function frozenRequest({ ssh, sshd, link, runnerRoot, homeRoot, service }:
   const at = Date.now();
   await sync();
   check("a request leaves a frozen SSH connection in seconds", Date.now() - at < 5_000, Date.now() - at);
+}
+
+async function refusedSignIn({ ssh, sshd, link }: World): Promise<void> {
+  await run(ssh.connect(RUNNER_ID, "vps"));
+  await until(() => ssh.isUp(RUNNER_ID));
+  ssh.serversChanged();
+  for (const [name, file, refusal, accepted] of [
+    ["sign-in", "authorized_keys", readFileSync(sshd.file("stranger.pub")), readFileSync(sshd.file("client.pub"))],
+    ["host key", "known_hosts", "", readFileSync(sshd.file("known_hosts"))],
+  ] as const) {
+    writeFileSync(sshd.file(file), refusal);
+    for (const child of sshd.children) child.kill("SIGKILL");
+    check(`a refused ${name} is reported`, await until(() => ssh.list()[0]?.refused === true), ssh.list());
+    const { count } = sshd.launched;
+    ssh.wake();
+    setLink(link, false);
+    ssh.serversChanged();
+    setLink(link, true);
+    ssh.serversChanged();
+    await until(() => sshd.launched.count > count, 3_000);
+    check(`home does not try again by itself after a refused ${name}`, sshd.launched.count === count);
+    ssh.retry(RUNNER_ID);
+    const again = await until(() => sshd.launched.count === count + 1 && ssh.list()[0]?.refused === true);
+    check(`"Try again" tries one time after a refused ${name}`, again, ssh.list());
+    writeFileSync(sshd.file(file), accepted);
+    ssh.retry(RUNNER_ID);
+    check(`"Try again" connects when the ${name} is good`, await until(() => ssh.isUp(RUNNER_ID)), ssh.list());
+  }
 }
 
 async function backOnline({ ssh, sshd, link }: World): Promise<void> {
@@ -831,6 +862,7 @@ const scenarios = {
   frozen,
   frozenRequest,
   backOnline,
+  refusedSignIn,
   doors,
   takenPort,
   badAnswers,

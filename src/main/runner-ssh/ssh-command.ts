@@ -9,6 +9,9 @@ const OUTPUT_KEPT = 64 * 1024;
 const ERROR_SHOWN = 400;
 const HOST = /^[A-Za-z0-9_][A-Za-z0-9._-]{0,252}$/u;
 const IPV6 = /^[A-Fa-f0-9:.]{2,64}(?:%[A-Za-z0-9_.-]{1,64})?$/u;
+const SIGN_IN_REFUSED = /Permission denied|Too many authentication failures|no such identity/iu;
+const HOST_KEY_REFUSED = /REMOTE HOST IDENTIFICATION HAS CHANGED|Host key verification failed/u;
+const KEY_AGENT_FAILED = /agent refused operation|communication with agent failed/iu;
 const USER = /^[A-Za-z0-9_][A-Za-z0-9._-]{0,63}$/u;
 
 export interface SshTarget {
@@ -81,14 +84,17 @@ export function sshProblem(target: SshTarget, output: string): string {
   if (output.includes("REMOTE HOST IDENTIFICATION HAS CHANGED"))
     return sourceText("error.runner.sshHostKeyChanged", { address });
   if (output.includes("Host key verification failed")) return sourceText("error.runner.sshHostKey", { command });
-  if (/Permission denied|Too many authentication failures|no such identity/iu.test(output))
-    return sourceText("error.runner.sshSignIn", { address, command });
+  if (SIGN_IN_REFUSED.test(output)) return sourceText("error.runner.sshSignIn", { address, command });
   if (/Could not resolve hostname|Name or service not known/iu.test(output))
     return sourceText("error.runner.sshUnknownHost", { address });
   if (/timed out|Connection refused|No route to host|Network is unreachable|Host is down/iu.test(output))
     return sourceText("error.runner.sshUnreachable", { address });
   const detail = output.trim().split("\n").at(-1)?.trim().slice(0, ERROR_SHOWN) ?? "";
   return sourceText("error.runner.sshFailed", { address, detail });
+}
+
+export function sshRefused(output: string): boolean {
+  return HOST_KEY_REFUSED.test(output) || (SIGN_IN_REFUSED.test(output) && !KEY_AGENT_FAILED.test(output));
 }
 
 export function sshFailed(problem: string): Effect.Effect<never, RunnerFailure> {

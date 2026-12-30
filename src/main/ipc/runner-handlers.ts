@@ -34,7 +34,7 @@ import { isObject } from "./validation";
 export interface RunnerIpcDependencies {
   choices: RunnerChoices | null;
   sharing: TeamApiRunnerSharing;
-  ssh: Pick<RunnerSsh, "add" | "cancelAdd" | "connect" | "disconnect" | "list"> | null;
+  ssh: Pick<RunnerSsh, "add" | "cancelAdd" | "connect" | "disconnect" | "list" | "retry"> | null;
   runnerChanged: (runnerId: string) => void;
   remoteServers: Pick<RemoteServerManager, "request" | "supportsCapability">;
 }
@@ -131,9 +131,10 @@ export function runnerIpcHandlers({
       sshRoutes: handler(() => ssh?.list() ?? []),
       connectSsh: payloadHandler(parseSshInput, async ({ serverId, address }) => {
         const route = await runCauseEffect(sshRunners().connect(serverId, address));
-        return route ?? { serverId, address, connected: false, problem: null };
+        return route ?? { serverId, address, connected: false, problem: null, refused: false };
       }),
       disconnectSsh: payloadHandler(parseSshText, (serverId) => runCauseEffect(sshRunners().disconnect(serverId))),
+      retrySsh: payloadHandler(parseSshText, (serverId) => sshRunners().retry(serverId)),
       addOverSsh: payloadHandler(parseSshAdd, async (input) => {
         const added = await runCauseEffect(sshRunners().add(input));
         if (added.state === "added") runnerChanged(added.serverId);

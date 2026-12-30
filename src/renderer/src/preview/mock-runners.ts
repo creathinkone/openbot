@@ -93,17 +93,18 @@ export function createMockRunners(): OpenBotDesktopApi["runners"] {
     ],
     sshRoutes: async () => structuredClone([...sshRoutes.values()]),
     connectSsh: async ({ serverId, address }) => {
-      const route: RunnerSshRoute = { serverId, address, connected: true, problem: null };
+      const route: RunnerSshRoute = { serverId, address, connected: true, problem: null, refused: false };
       sshRoutes.set(serverId, route);
       return structuredClone(route);
     },
+    retrySsh: async () => undefined,
     disconnectSsh: async (serverId) => {
       sshRoutes.delete(serverId);
     },
     addOverSsh: async ({ address, install }) => {
       if (!install) return { state: "notInstalled" };
       const serverId = "server-vps";
-      sshRoutes.set(serverId, { serverId, address, connected: true, problem: null });
+      sshRoutes.set(serverId, { serverId, address, connected: true, problem: null, refused: false });
       return { state: "added", serverId };
     },
     cancelAddOverSsh: async () => undefined,

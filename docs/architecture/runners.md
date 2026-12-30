@@ -97,7 +97,10 @@ channel itself, such as a gap in the events, is a lost link.
   computer wakes and when nothing arrives: after 1 second for a request, 3 seconds for a wait for output, and 10 seconds with no
   work. With no answer in 2 seconds the connection closes, and its requests continue over WebRTC. A slow link and an upload get more
   time, 15 seconds at most, so a busy connection stays. It opens again after 0.25 seconds. Each failed try doubles the wait, with a
-  random part, to 5 minutes at most. A wake, or a runner that comes online, starts a try at once. Another program can take the port, so the home never sends
+  random part, to 5 minutes at most. A wake, or a runner that comes online, starts a try at once. When the computer
+  refuses the sign-in or its host key is unknown or changed, home does not try again by itself, because many failed sign-ins can
+  lock the user out. Server Settings > Sharing shows the problem and "Try again" (`runners.retrySsh`). A start of the app tries one
+  time. A key agent that refuses, for example because it is locked, is not a refused sign-in. Another program can take the port, so the home never sends
   the token: the door proves that it knows the token, and the home signs each request with it. A proof names the port
   and the start of the door, so another program cannot use it at the real door. A signature covers the body and
   a nonce that the door accepts once, so nobody can send a captured request again. The door also signs each answer with

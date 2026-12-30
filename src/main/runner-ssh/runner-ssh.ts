@@ -122,6 +122,10 @@ export class RunnerSsh {
     for (const { tunnel } of this.#routes.values()) tunnel.wake();
   }
 
+  retry(serverId: string): void {
+    this.#routes.get(serverId)?.tunnel.retry();
+  }
+
   isUp(serverId: string): boolean {
     return this.#routes.get(serverId)?.tunnel.up === true;
   }
@@ -137,6 +141,7 @@ export class RunnerSsh {
       address: sshAddress(tunnel.target),
       connected: tunnel.up,
       problem: tunnel.problem,
+      refused: tunnel.refused,
     }));
   }
 
