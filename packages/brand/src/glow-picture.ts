@@ -61,7 +61,7 @@ export function glowAvatarRamp({ character, color }: GlowAvatarLook): number[] {
   return Array.from(glowTable(glowColors(character, color === undefined ? {} : { color }).ramp));
 }
 
-export function glowEyeScale(size: number | undefined): number {
+export function glowEyeScale(size: number | undefined) {
   if (size === undefined || size > 32) return 1;
   return size <= 20 ? 1.3 : 1.15;
 }

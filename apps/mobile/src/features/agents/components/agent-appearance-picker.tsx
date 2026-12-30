@@ -1,4 +1,5 @@
 import type { ExpressionId } from "@norbert_bodziony/bloub";
+import type { GlowCharacterId } from "@norbert_bodziony/bloub/glow/appearance";
 import {
   AVATAR_COLOR_CHOICES,
   AVATAR_EXPRESSIONS,
@@ -10,6 +11,7 @@ import {
   avatarHueForColor,
   avatarStyleForSeed,
   bloubAvatarProfile,
+  glowCharacterForSeed,
   isAvatarColorChoice,
   randomAvatarFace,
   SUPPORTED_AVATAR_SILHOUETTES,
@@ -105,6 +107,7 @@ export function AgentAppearancePicker({
   const faceKey = agentId ?? firstSeed;
   const targetColor = avatarHeadColor(seed, hue, color);
   const style = avatarStyleForSeed(seed);
+  const character = style === "glow" ? glowCharacterForSeed(seed) : null;
   const { shape, expression } = bloubAvatarProfile(seed, null);
   const resetSeed = useMemo(() => avatarDefaultSeed(faceKey, style), [faceKey, style]);
 
@@ -124,9 +127,9 @@ export function AgentAppearancePicker({
   const selectFace = useCallback(
     (change: Partial<AvatarFace> & { style?: AvatarStyle }) => {
       const face = { shape: change.shape ?? shape, expression: change.expression ?? expression };
-      selectSeed(avatarSeedForStyledFace(faceKey, face, change.style ?? style));
+      selectSeed(avatarSeedForStyledFace(faceKey, face, change.style ?? style, character));
     },
-    [expression, faceKey, selectSeed, shape, style],
+    [character, expression, faceKey, selectSeed, shape, style],
   );
   const selectStyle = useCallback((next: AvatarStyle) => selectFace({ style: next }), [selectFace]);
   const resetFace = useCallback(() => selectSeed(resetSeed), [resetSeed, selectSeed]);
@@ -168,6 +171,7 @@ export function AgentAppearancePicker({
           <AvatarShapeOptions
             faceKey={faceKey}
             style={style}
+            character={character}
             shape={shape}
             expression={expression}
             hue={hue}
@@ -182,6 +186,7 @@ export function AgentAppearancePicker({
           <AvatarEyesOptions
             faceKey={faceKey}
             style={style}
+            character={character}
             shape={shape}
             expression={expression}
             hue={hue}
@@ -325,6 +330,7 @@ export function ChoiceCell({
 interface FaceOptionsProps {
   faceKey: string;
   style: AvatarStyle;
+  character: GlowCharacterId | null;
   shape: SupportedAvatarSilhouetteId;
   expression: ExpressionId;
   hue: AvatarHue | null;
@@ -341,6 +347,7 @@ function choiceHue(hue: AvatarHue | null, color: AvatarColor | null, shownColor:
 const AvatarShapeOptions = memo(function AvatarShapeOptions({
   faceKey,
   style,
+  character,
   shape,
   expression,
   hue,
@@ -374,9 +381,9 @@ const AvatarShapeOptions = memo(function AvatarShapeOptions({
   const seeds = useMemo(
     () =>
       SUPPORTED_AVATAR_SILHOUETTES.map((option) =>
-        avatarSeedForStyledFace(faceKey, { shape: option, expression }, style),
+        avatarSeedForStyledFace(faceKey, { shape: option, expression }, style, character),
       ),
-    [expression, faceKey, style],
+    [character, expression, faceKey, style],
   );
   const thumbnailHue = choiceHue(hue, color, shownColor);
   return (
@@ -412,6 +419,7 @@ const AvatarShapeOptions = memo(function AvatarShapeOptions({
 const AvatarEyesOptions = memo(function AvatarEyesOptions({
   faceKey,
   style,
+  character,
   shape,
   expression,
   hue,
@@ -422,8 +430,11 @@ const AvatarEyesOptions = memo(function AvatarEyesOptions({
 }: FaceOptionsProps) {
   const { t } = useText();
   const seeds = useMemo(
-    () => AVATAR_EXPRESSIONS.map((option) => avatarSeedForStyledFace(faceKey, { shape, expression: option }, style)),
-    [faceKey, shape, style],
+    () =>
+      AVATAR_EXPRESSIONS.map((option) =>
+        avatarSeedForStyledFace(faceKey, { shape, expression: option }, style, character),
+      ),
+    [character, faceKey, shape, style],
   );
   const thumbnailHue = choiceHue(hue, color, shownColor);
   return (

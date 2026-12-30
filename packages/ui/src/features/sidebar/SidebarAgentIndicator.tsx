@@ -40,7 +40,7 @@ function isLongCount(state: SidebarAgentState, small: boolean | undefined): bool
   return state.kind === "unread" && state.count > (small ? 9 : 99);
 }
 
-function glowBadgeSize(state: SidebarAgentState, small: boolean | undefined): number {
+function glowBadgeSize(state: SidebarAgentState, small: boolean | undefined) {
   if (state.kind === "responded") return small ? 10 : 12;
   if (state.kind === "unread" && isLongCount(state, small)) return small ? (state.count > 99 ? 13 : 14) : 15;
   return small ? 16 : 18;

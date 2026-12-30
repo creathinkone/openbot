@@ -12,7 +12,7 @@ export interface PlushEye {
   mask: number[][] | null;
 }
 
-export interface GlowStreamEye {
+interface GlowStreamEye {
   path: string;
   matrix: number[];
   alpha: number;

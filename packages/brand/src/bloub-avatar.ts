@@ -358,8 +358,13 @@ export function avatarSeedForFace(
   agentId: string,
   face: { shape: SupportedAvatarSilhouetteId; expression: ExpressionId },
   style: AvatarStyle = "plush",
+  currentCharacter: GlowCharacterId | null = null,
 ): string {
-  if (style === "glow") return glowAvatarSeed(agentId, glowCharacterForShape(agentId, face.shape), face.expression);
+  if (style === "glow") {
+    const keepsCharacter = currentCharacter !== null && GLOW_CHARACTER_SHAPES[currentCharacter] === face.shape;
+    const character = keepsCharacter ? currentCharacter : glowCharacterForShape(agentId, face.shape);
+    return glowAvatarSeed(agentId, character, face.expression);
+  }
   const named = isNamedSilhouette(face.shape) ? face.shape : null;
   const prefix = named ? `${agentId}:${named}` : agentId;
   return seedForFace(`${prefix}:${STYLE_SEED_SEGMENT[style]}`, face);
