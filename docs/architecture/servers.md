@@ -809,8 +809,10 @@ stays open then. The host checks the access for each request.
 In the main chat, the normal voice conversation reads the reply when the chat shows the request as done,
 before the finish check of the turn ends (`readShownAnswer`, #46256). The call goes back to listening when the
 turn ends. When the check sends the agent back to work, the first reply plays to its end and the next reply comes
-after it. A side thread keeps its request open until the check ends, so the voice waits there. A dictated message
-outside a voice conversation also waits.
+after it. A new turn stops the voice only when it belongs to another message. The queue rows show that, and not
+the turn events: a joined client gets `turn-completed` with no `continues`, and `turn-started` can come before the
+row (`settleUnknownTurn`). A side thread keeps its request open until the check ends, so the voice waits there. A
+dictated message outside a voice conversation also waits.
 
 ### Spoken replies
 

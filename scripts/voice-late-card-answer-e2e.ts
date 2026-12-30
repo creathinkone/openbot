@@ -193,7 +193,8 @@ const CASES: Case[] = [
 
 type ShownStep =
   | { do: "ask"; dictation?: true }
-  | { do: "show" | "start" | "end" | "continue"; turn: string }
+  | { do: "show" | "start" | "end" | "continue"; turn: string; joined?: true }
+  | { do: "type"; turn: string }
   | { do: "wait" }
   | { do: "interrupt" };
 
@@ -269,7 +270,44 @@ const SHOWN_CASES: ShownCase[] = [
       { do: "end", turn: "a" },
       { do: "wait" },
     ],
-    expected: ["read a", "cut a", "turn ended a", "listening"],
+    expected: ["read a", "cut a", "turn ended a"],
+  },
+  {
+    name: "joined client: continued work does not cut the shown reply and its reply is read after it",
+    steps: [
+      { do: "ask" },
+      { do: "start", turn: "a", joined: true },
+      { do: "show", turn: "a" },
+      { do: "continue", turn: "a", joined: true },
+      { do: "start", turn: "b", joined: true },
+      { do: "wait" },
+      { do: "show", turn: "b" },
+      { do: "wait" },
+      { do: "end", turn: "b" },
+      { do: "wait" },
+    ],
+    expected: [
+      "read a",
+      "turn ended a",
+      "finished a",
+      "listening",
+      "read b",
+      "finished b",
+      "turn ended b",
+      "listening",
+    ],
+  },
+  {
+    name: "joined client: typed message stops the shown reply when the queue names its turn",
+    steps: [
+      { do: "ask" },
+      { do: "start", turn: "a", joined: true },
+      { do: "show", turn: "a" },
+      { do: "end", turn: "a" },
+      { do: "type", turn: "typed" },
+      { do: "wait" },
+    ],
+    expected: ["read a", "turn ended a", "cut a", "listening"],
   },
   {
     name: "dictated message waits for the end of the turn",
@@ -460,18 +498,26 @@ const shownOutcomes = await page.evaluate(
         speech.readDictatedReplies({ agentId, threadId, ...event }, serverId, () => true);
       const queue = (status: QueueDelivery["status"], turnId: string | null) =>
         send({ type: "queue-changed", snapshot: { agentId, deliveries: [{ id, status, turnId }] } });
-      const ended = (turnId: string, continues: boolean) => {
+      const ended = (turnId: string, how: "continues" | "unmarked" | "answers") => {
         log.push(`turn ended ${turnId}`);
-        const answersUser = continues ? { continues } : { answersUser: true };
-        send({ type: "turn-completed", turnId, status: "completed", origin: "user", ...answersUser });
+        const marks = { continues: how === "continues", answersUser: how === "answers" };
+        send({ type: "turn-completed", turnId, status: "completed", origin: "user", ...marks });
       };
       for (const step of test.steps) {
         if (step.do === "ask") {
           speech.noteDictatedMessage(agent, "Tell me the day.", { always: !step.dictation });
           speech.claimDictatedSend(agent)?.(id);
         } else if (step.do === "start") {
-          queue("running", step.turn);
+          if (!step.joined) queue("running", step.turn);
           send({ type: "turn-started", turnId: step.turn, origin: "user" });
+          await pause(50);
+          queue("running", step.turn);
+        } else if (step.do === "type") {
+          send({ type: "turn-started", turnId: step.turn, origin: "user" });
+          await pause(50);
+          const typed = { id: `${id}-typed`, status: "running" as const, turnId: step.turn };
+          const spoken = { id, status: "completed" as const, turnId: "a" };
+          send({ type: "queue-changed", snapshot: { agentId, deliveries: [spoken, typed] } });
         } else if (step.do === "show") {
           const text = `This is the reply of turn ${step.turn}.`;
           const createdAt = new Date().toISOString();
@@ -486,9 +532,9 @@ const shownOutcomes = await page.evaluate(
           queue("completed", step.turn);
           await pause(50);
         } else if (step.do === "continue") {
-          queue("queued", null);
-          ended(step.turn, true);
-        } else if (step.do === "end") ended(step.turn, false);
+          if (!step.joined) queue("queued", null);
+          ended(step.turn, step.joined ? "unmarked" : "continues");
+        } else if (step.do === "end") ended(step.turn, "answers");
         else if (step.do === "interrupt") speech.dropDictatedReply(agent);
         else await pause(1_000);
       }
