@@ -1039,4 +1039,7 @@ export const messages = {
   "server.settings.sharingOverSsh": "Über SSH verbunden",
   "server.settings.sharingDirect": "Direkte Verbindung",
   "server.settings.sharingRelayed": "Über das OpenBot-Relay verbunden",
+  "server.settings.sharingMapSsh": "SSH",
+  "server.settings.sharingMapDirect": "Direkt",
+  "server.settings.sharingMapRelay": "Relay",
 } as const satisfies PartialTranslation<typeof source>;

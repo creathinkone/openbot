@@ -1022,4 +1022,7 @@ export const messages = {
   "server.settings.sharingOverSsh": "SSH ile bağlı",
   "server.settings.sharingDirect": "Doğrudan bağlantı",
   "server.settings.sharingRelayed": "OpenBot aktarıcısı üzerinden bağlı",
+  "server.settings.sharingMapSsh": "SSH",
+  "server.settings.sharingMapDirect": "Doğrudan",
+  "server.settings.sharingMapRelay": "Aktarıcı",
 } as const satisfies PartialTranslation<typeof source>;

@@ -44,6 +44,7 @@ import {
 } from "@openbot/ui";
 import { RunnerIcon, shownRunnerIcon } from "@openbot/ui/components/RunnerIcon";
 import { RunnerLookEditor } from "@openbot/ui/features/servers/RunnerLookEditor";
+import { RunnerMap, type RunnerMapComputer } from "@openbot/ui/features/servers/RunnerMap";
 import { useText } from "@openbot/ui/text";
 import type { JSX } from "@solidjs/web";
 import { createEffect, createStore, For, onCleanup, Show, untrack } from "solid-js";
@@ -102,6 +103,7 @@ interface SharingState {
   problem: string | null;
   missing: MissingOpenBot | null;
   removing: string | null;
+  hovered: string | null;
 }
 
 const newState = (): SharingState => ({
@@ -118,6 +120,7 @@ const newState = (): SharingState => ({
   problem: null,
   missing: null,
   removing: null,
+  hovered: null,
 });
 
 export interface ServerSharingSection {
@@ -469,13 +472,28 @@ export function createServerSharingSection(
   function ComputerIcon(props: { id: string }) {
     return (
       <ItemMedia class="server-sharing-icon">
-        <RunnerIcon icon={shownRunnerIcon(props.id, lookOf(props.id)?.icon)} />
+        <RunnerIcon icon={iconOf(props.id)} />
       </ItemMedia>
     );
   }
 
   function EditLook(props: { id: string }) {
     return <Show when={lookOf(props.id)}>{(look) => <RunnerLookEditor look={look()} onSave={saveLook} />}</Show>;
+  }
+
+  const iconOf = (id: string) => shownRunnerIcon(id, lookOf(id)?.icon);
+  const onMap = (): RunnerMapComputer[] =>
+    computerIds().map((id) => ({
+      id,
+      name: nameOf(id),
+      icon: iconOf(id),
+      connection: state.computers.find((computer) => computer.id === id)?.connection ?? null,
+    }));
+
+  function hover(id: string | null): void {
+    setState((draft) => {
+      draft.hovered = id;
+    });
   }
 
   function Computers() {
@@ -489,6 +507,13 @@ export function createServerSharingSection(
           </Button>
         }
       >
+        <Show when={computerIds().length > 0}>
+          <RunnerMap
+            home={{ id: HOME_COMPUTER, name: nameOf(HOME_COMPUTER), icon: iconOf(HOME_COMPUTER) }}
+            computers={onMap()}
+            hovered={state.hovered}
+          />
+        </Show>
         <ItemGroup class="settings-modal-card">
           <Show when={lookOf(HOME_COMPUTER)}>
             <Item>
@@ -513,7 +538,12 @@ export function createServerSharingSection(
             }
           >
             {(serverId) => (
-              <Item>
+              <Item
+                class="server-links-row"
+                data-hovered={state.hovered === serverId ? "" : undefined}
+                onPointerEnter={() => hover(serverId)}
+                onPointerLeave={() => hover(null)}
+              >
                 <ComputerIcon id={serverId} />
                 <ItemContent>
                   <ItemTitle>{nameOf(serverId)}</ItemTitle>

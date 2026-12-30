@@ -14,7 +14,8 @@
   settings, or write its IP address, username and port. OpenBot looks for OpenBot there, connects it, and
   installs nothing until you ask for it. You need no terminal: OpenBot checks the SSH
   key of your runner by itself, and asks you one time to trust a new computer.
-- Server Settings > Sharing lists the computers that you added and how each one is connected. Remove a computer to
+- Server Settings > Sharing lists the computers that you added and how each one is connected. A map
+  shows them around this computer. Remove a computer to
   bring its agents back, and add it again at any time, over SSH or from your account.
 - Give each of your computers its own name and icon in Server Settings > Sharing. Select one of 20 icons
   or upload an image. The model picker shows them.

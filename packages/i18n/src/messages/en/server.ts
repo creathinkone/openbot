@@ -1160,4 +1160,7 @@ export const messages = defineMessages("server", {
   "server.settings.sharingOverSsh": "Connected over SSH",
   "server.settings.sharingDirect": "Direct connection",
   "server.settings.sharingRelayed": "Connected through the OpenBot relay",
+  "server.settings.sharingMapSsh": "SSH",
+  "server.settings.sharingMapDirect": "Direct",
+  "server.settings.sharingMapRelay": "Relay",
 });
