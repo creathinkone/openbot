@@ -1038,8 +1038,6 @@ export const messages = {
   "server.settings.sharingEmpty": "Nog geen andere computers.",
   "server.settings.sharingHosts": "Uit je SSH-instellingen",
   "server.settings.sharingComputers": "Je computers",
-  "server.settings.sharingReady": "Klaar",
-  "server.settings.sharingRemoveSsh": "SSH-verbinding met {name} verwijderen",
   "server.settings.sharingAdd": "Verbinden via SSH",
   "server.settings.sharingHost": "IP-adres of SSH-naam",
   "server.settings.sharingPort": "Poort",
@@ -1059,4 +1057,11 @@ export const messages = {
   "server.settings.sharingChangedHost":
     "De SSH-sleutel van {address} is niet de sleutel die deze computer kent. Dat is normaal na een nieuwe installatie. Heb je hem niet opnieuw geïnstalleerd, ga dan niet verder. De nieuwe sleutel is {fingerprint}.",
   "server.settings.sharingTrust": "Vertrouwen en verbinden",
+  "server.settings.sharingFromAccount": "Uit je account",
+  "server.settings.sharingRemoveTitle": "{name} verwijderen?",
+  "server.settings.sharingRemoveDescription":
+    "Agents die daar draaien, gebruiken deze computer weer. De bestanden die OpenBot heeft gekopieerd, blijven op {name}. Je kunt hem opnieuw toevoegen.",
+  "server.settings.sharingOverSsh": "Verbonden via SSH",
+  "server.settings.sharingDirect": "Directe verbinding",
+  "server.settings.sharingRelayed": "Verbonden via het OpenBot-relay",
 } as const satisfies PartialTranslation<typeof source>;

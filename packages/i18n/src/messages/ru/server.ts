@@ -1045,8 +1045,6 @@ export const messages = {
   "server.settings.sharingEmpty": "Других компьютеров пока нет.",
   "server.settings.sharingHosts": "Из ваших настроек SSH",
   "server.settings.sharingComputers": "Ваши компьютеры",
-  "server.settings.sharingReady": "Готов",
-  "server.settings.sharingRemoveSsh": "Удалить SSH-подключение к {name}",
   "server.settings.sharingAdd": "Подключение по SSH",
   "server.settings.sharingHost": "IP-адрес или имя SSH",
   "server.settings.sharingPort": "Порт",
@@ -1066,4 +1064,11 @@ export const messages = {
   "server.settings.sharingChangedHost":
     "SSH-ключ {address} отличается от того, который помнит этот компьютер. Это нормально после переустановки. Если вы его не переустанавливали, не продолжайте. Новый ключ: {fingerprint}.",
   "server.settings.sharingTrust": "Доверять и подключить",
+  "server.settings.sharingFromAccount": "Из вашего аккаунта",
+  "server.settings.sharingRemoveTitle": "Удалить {name}?",
+  "server.settings.sharingRemoveDescription":
+    "Агенты, которые там работают, снова будут использовать этот компьютер. Файлы, скопированные OpenBot, останутся на {name}. Его можно добавить снова.",
+  "server.settings.sharingOverSsh": "Подключено по SSH",
+  "server.settings.sharingDirect": "Прямое подключение",
+  "server.settings.sharingRelayed": "Подключено через ретранслятор OpenBot",
 } as const satisfies PartialTranslation<typeof source>;

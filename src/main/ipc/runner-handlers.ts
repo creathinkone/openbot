@@ -116,6 +116,17 @@ export function runnerIpcHandlers({
         if (!choices) throw new Error(sourceText("error.runner.choicesUnsupported"));
         return choices.saveLook(look);
       }),
+      add: payloadHandler(parseSshText, async (serverId) => {
+        if (!choices) throw new Error(sourceText("error.runner.choicesUnsupported"));
+        await post(serverId, RUNNER_SHARING_ROUTES.set, decodeRunnerSharing, { enabled: true });
+        runnerChanged(serverId);
+        await choices.add(serverId);
+      }),
+      remove: payloadHandler(parseSshText, async (serverId) => {
+        if (!choices) throw new Error(sourceText("error.runner.choicesUnsupported"));
+        await choices.remove(serverId);
+        if (ssh) await runCauseEffect(ssh.disconnect(serverId));
+      }),
       getSharing: scopedQueryHandler<RunnerSharing | null>({
         local: () => sharing.read(),
         remote: (serverId) =>
@@ -135,13 +146,17 @@ export function runnerIpcHandlers({
       sshRoutes: handler(() => ssh?.list() ?? []),
       connectSsh: payloadHandler(parseSshInput, async ({ serverId, address }) => {
         const route = await runCauseEffect(sshRunners().connect(serverId, address));
+        await choices?.add(serverId);
         return route ?? { serverId, address, connected: false, problem: null, refused: false };
       }),
       disconnectSsh: payloadHandler(parseSshText, (serverId) => runCauseEffect(sshRunners().disconnect(serverId))),
       retrySsh: payloadHandler(parseSshText, (serverId) => sshRunners().retry(serverId)),
       addOverSsh: payloadHandler(parseSshAdd, async (input) => {
         const added = await runCauseEffect(sshRunners().add(input));
-        if (added.state === "added") runnerChanged(added.serverId);
+        if (added.state === "added") {
+          runnerChanged(added.serverId);
+          await choices?.add(added.serverId);
+        }
         return added;
       }),
       cancelAddOverSsh: handler(() => ssh?.cancelAdd()),

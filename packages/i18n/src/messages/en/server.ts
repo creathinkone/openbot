@@ -1134,8 +1134,6 @@ export const messages = defineMessages("server", {
   "server.settings.sharingEmpty": "No other computers yet.",
   "server.settings.sharingHosts": "From your SSH settings",
   "server.settings.sharingComputers": "Your computers",
-  "server.settings.sharingReady": "Ready",
-  "server.settings.sharingRemoveSsh": "Remove the SSH connection to {name}",
   "server.settings.sharingAdd": "Connect over SSH",
   "server.settings.sharingHost": "IP address or SSH name",
   "server.settings.sharingPort": "Port",
@@ -1155,4 +1153,11 @@ export const messages = defineMessages("server", {
   "server.settings.sharingChangedHost":
     "The SSH key of {address} is not the one this computer remembers. That is normal after a new installation. If you did not reinstall it, do not continue. The new key is {fingerprint}.",
   "server.settings.sharingTrust": "Trust and connect",
+  "server.settings.sharingFromAccount": "From your account",
+  "server.settings.sharingRemoveTitle": "Remove {name}?",
+  "server.settings.sharingRemoveDescription":
+    "Agents that run there use this computer again. The files that OpenBot copied stay on {name}. You can add it again.",
+  "server.settings.sharingOverSsh": "Connected over SSH",
+  "server.settings.sharingDirect": "Direct connection",
+  "server.settings.sharingRelayed": "Connected through the OpenBot relay",
 });

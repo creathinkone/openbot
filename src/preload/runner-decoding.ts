@@ -10,8 +10,7 @@ import {
   type RunnerSummary,
 } from "@openbot/contracts/ipc";
 import { isBoolean, isDynamicRecord, isNumber, isOneOf, isString } from "@openbot/contracts/runtime-values";
-import { decodeRunnerLooks } from "@openbot/contracts/team-protocol/runner-choices-v1";
-import { RUNNER_PROVIDERS } from "@openbot/contracts/team-protocol/runner-v1";
+import { decodeRunnerList, decodeRunnerLooks } from "@openbot/contracts/team-protocol/runner-choices-v1";
 
 function invalid(): never {
   throw new Error("Invalid runner response.");
@@ -22,28 +21,7 @@ function textOrNull(value: unknown): string | null {
 }
 
 export function decodeRunnerSummaries(value: unknown): RunnerSummary[] {
-  if (!Array.isArray(value)) return invalid();
-  return value.map((row: unknown) => {
-    if (
-      !isDynamicRecord(row) ||
-      !isString(row.id) ||
-      !isString(row.name) ||
-      !isBoolean(row.online) ||
-      !isBoolean(row.supported) ||
-      !isBoolean(row.enabled) ||
-      !Array.isArray(row.providers)
-    )
-      return invalid();
-    const { id, name, online, supported, enabled } = row;
-    return {
-      id,
-      name,
-      online,
-      supported,
-      enabled,
-      providers: row.providers.filter((provider) => isOneOf(RUNNER_PROVIDERS, provider)),
-    };
-  });
+  return decodeRunnerList({ runners: value }).runners;
 }
 
 export function decodeChatRunner(value: unknown): ChatRunner | null {

@@ -22,6 +22,7 @@ interface RunnerRecords {
   doorPort: number | null;
   doors: Map<string, RunnerDoorKey>;
   looks: Map<string, SaveRunnerLookInput>;
+  added: Map<string, boolean>;
 }
 
 export interface RunnerDoorKey {
@@ -47,7 +48,16 @@ function decodeRecords(file: DynamicRecord): RunnerRecords {
     doorPort: isNumber(file.doorPort) ? file.doorPort : null,
     doors: decodeDoors(file.doors),
     looks: decodeLooks(file.looks),
+    added: decodeAdded(file.added),
   };
+}
+
+function decodeAdded(value: unknown): Map<string, boolean> {
+  return new Map(
+    Object.entries(isDynamicRecord(value) ? value : {}).flatMap(([id, added]) =>
+      isBoolean(added) ? [[id, added]] : [],
+    ),
+  );
 }
 
 function decodeLooks(value: unknown): Map<string, SaveRunnerLookInput> {
@@ -96,6 +106,7 @@ export class RunnerStore {
     doorPort: null,
     doors: new Map(),
     looks: new Map(),
+    added: new Map(),
   };
   readonly #writes = Semaphore.makeUnsafe(1);
   readonly #listeners = new Set<() => void>();
@@ -161,6 +172,25 @@ export class RunnerStore {
   runnerFor(agentId: string, threadId: string | null): string | null {
     const own = threadId === null ? null : this.#threadChoice(threadId);
     return own === HOME_COMPUTER ? null : (own ?? this.agentRunner(agentId));
+  }
+
+  isAdded(computerId: string): boolean | null {
+    return this.#records.added.get(computerId) ?? null;
+  }
+
+  addComputer(computerId: string) {
+    if (this.#records.added.get(computerId) === true) return Effect.void;
+    this.#records.added.set(computerId, true);
+    return this.#changed();
+  }
+
+  removeComputer(computerId: string) {
+    const { added, looks, agents, threads } = this.#records;
+    added.set(computerId, false);
+    looks.delete(computerId);
+    for (const choices of [agents, threads])
+      for (const [key, runnerId] of choices) if (runnerId === computerId) choices.delete(key);
+    return this.#changed();
   }
 
   look(computerId: string): SaveRunnerLookInput {
@@ -254,7 +284,7 @@ export class RunnerStore {
     return this.#writes
       .withPermit(
         Effect.suspend(() => {
-          const { homeId, enabled, agents, threads, sessions, forgottenSessions, doorPort, doors, looks } =
+          const { homeId, enabled, agents, threads, sessions, forgottenSessions, doorPort, doors, looks, added } =
             this.#records;
           return writeJsonFileAtomically(this.#writePath, {
             version: 1,
@@ -267,6 +297,7 @@ export class RunnerStore {
             doorPort,
             doors: Object.fromEntries(doors),
             looks: [...looks.values()],
+            added: Object.fromEntries(added),
           });
         }),
       )

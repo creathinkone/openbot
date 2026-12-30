@@ -1001,8 +1001,6 @@ export const messages = {
   "server.settings.sharingEmpty": "Ancora nessun altro computer.",
   "server.settings.sharingHosts": "Dalle tue impostazioni SSH",
   "server.settings.sharingComputers": "I tuoi computer",
-  "server.settings.sharingReady": "Pronto",
-  "server.settings.sharingRemoveSsh": "Rimuovi la connessione SSH a {name}",
   "server.settings.sharingAdd": "Connetti tramite SSH",
   "server.settings.sharingHost": "Indirizzo IP o nome SSH",
   "server.settings.sharingPort": "Porta",
@@ -1022,4 +1020,11 @@ export const messages = {
   "server.settings.sharingChangedHost":
     "La chiave SSH di {address} non è quella che questo computer ricorda. È normale dopo una nuova installazione. Se non lo hai reinstallato, non continuare. La nuova chiave è {fingerprint}.",
   "server.settings.sharingTrust": "Autorizza e connetti",
+  "server.settings.sharingFromAccount": "Dal tuo account",
+  "server.settings.sharingRemoveTitle": "Rimuovere {name}?",
+  "server.settings.sharingRemoveDescription":
+    "Gli agenti in esecuzione lì useranno di nuovo questo computer. I file copiati da OpenBot restano su {name}. Puoi aggiungerlo di nuovo.",
+  "server.settings.sharingOverSsh": "Connesso tramite SSH",
+  "server.settings.sharingDirect": "Connessione diretta",
+  "server.settings.sharingRelayed": "Connesso tramite il relay di OpenBot",
 } as const satisfies PartialTranslation<typeof source>;

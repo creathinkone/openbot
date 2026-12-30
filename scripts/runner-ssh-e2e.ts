@@ -182,6 +182,7 @@ async function newWorld(name: string) {
   const servers: Parameters<typeof runnerSshServers>[0] = () => ({
     list: () => (state.registered ? [{ ...summary, state: link.online ? "online" : "offline" }] : []),
     supportsCapability: () => link.online,
+    connectionPath: () => (link.online ? "direct" : null),
     requestDirectoryRefresh: () => {
       if (existsSync(sshd.file("installed"))) state.registered = true;
     },

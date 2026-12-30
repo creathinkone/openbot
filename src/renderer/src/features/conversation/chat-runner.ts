@@ -96,7 +96,8 @@ export function createChatRunner(input: () => RunnerChat | undefined): () => Run
             if (document.hidden) return;
             read();
             polls += 1;
-            if (polls % POLLS_PER_LIST === 0 && !untrack(runners).some((runner) => runner.enabled)) list();
+            if (polls % POLLS_PER_LIST === 0 && !untrack(runners).some((runner) => runner.added && runner.enabled))
+              list();
           }, REMOTE_STATE_POLL_MS);
     return () => {
       current = false;
@@ -125,7 +126,7 @@ export function createChatRunner(input: () => RunnerChat | undefined): () => Run
     const agentName = input()?.agentName;
     const current = state();
     if (agentName === undefined || !current) return undefined;
-    if (current.runnerId === null && !runners().some((runner) => runner.enabled)) return undefined;
+    if (current.runnerId === null && !runners().some((runner) => runner.added && runner.enabled)) return undefined;
     return {
       agentName,
       state: current,

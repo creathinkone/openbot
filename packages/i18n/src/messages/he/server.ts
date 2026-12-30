@@ -1063,8 +1063,6 @@ export const messages = {
   "server.settings.sharingEmpty": "אין עדיין מחשבים אחרים.",
   "server.settings.sharingHosts": "מהגדרות ה-SSH שלך",
   "server.settings.sharingComputers": "המחשבים שלך",
-  "server.settings.sharingReady": "מוכן",
-  "server.settings.sharingRemoveSsh": "הסרת חיבור ה-SSH אל {name}",
   "server.settings.sharingAdd": "חיבור דרך SSH",
   "server.settings.sharingHost": "כתובת IP או שם SSH",
   "server.settings.sharingPort": "יציאה",
@@ -1084,4 +1082,11 @@ export const messages = {
   "server.settings.sharingChangedHost":
     "מפתח ה-SSH של {address} אינו המפתח שהמחשב הזה זוכר. זה תקין אחרי התקנה מחדש. אם לא התקנת אותו מחדש, אין להמשיך. המפתח החדש הוא {fingerprint}.",
   "server.settings.sharingTrust": "מתן אמון וחיבור",
+  "server.settings.sharingFromAccount": "מהחשבון שלך",
+  "server.settings.sharingRemoveTitle": "להסיר את {name}?",
+  "server.settings.sharingRemoveDescription":
+    "סוכנים שפועלים שם ישתמשו שוב במחשב הזה. הקבצים ש-OpenBot העתיק נשארים ב-{name}. אפשר להוסיף אותו שוב.",
+  "server.settings.sharingOverSsh": "מחובר דרך SSH",
+  "server.settings.sharingDirect": "חיבור ישיר",
+  "server.settings.sharingRelayed": "מחובר דרך הממסר של OpenBot",
 } as const satisfies PartialTranslation<typeof source>;

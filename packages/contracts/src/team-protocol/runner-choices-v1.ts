@@ -1,10 +1,12 @@
 import {
   type ChatRunner,
   type ChooseRunnerInput,
+  RUNNER_CONNECTIONS,
   RUNNER_ICONS,
   RUNNER_NAME_CHARACTERS,
   RUNNER_PICTURE_CHARACTERS,
   type RunnerChat,
+  type RunnerConnection,
   type RunnerLook,
   type RunnerPicture,
   type RunnerSharing,
@@ -53,11 +55,17 @@ function count(value: unknown): number {
   return isNumber(value) && Number.isSafeInteger(value) && value >= 0 ? value : invalid();
 }
 
+function connection(value: unknown): RunnerConnection {
+  return isOneOf(RUNNER_CONNECTIONS, value) ? value : invalid();
+}
+
 export function decodeRunnerSummary(value: unknown): RunnerSummary {
   if (!isDynamicRecord(value) || !Array.isArray(value.providers)) return invalid();
   return {
     id: identifier(value.id),
     name: shortText(value.name),
+    added: flag(value.added),
+    connection: nullable(value.connection, connection),
     online: flag(value.online),
     supported: flag(value.supported),
     enabled: flag(value.enabled),

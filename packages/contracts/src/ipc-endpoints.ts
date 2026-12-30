@@ -1810,6 +1810,8 @@ export const IPC_ENDPOINTS = {
     choose: scopedRequest<ChooseRunnerInput, ChatRunner>()("runners:choose"),
     looks: scopedQuery<RunnerLook[]>()("runners:looks"),
     saveLook: request<SaveRunnerLookInput, RunnerLook[]>()("runners:save-look"),
+    add: request<string, void>()("runners:add"),
+    remove: request<string, void>()("runners:remove"),
     getSharing: scopedQuery<RunnerSharing | null, "required">()("runners:get-sharing"),
     setSharing: scopedRequest<RunnerSharing, RunnerSharing, "required">()("runners:set-sharing"),
     changed: event<undefined>()("runners:changed"),

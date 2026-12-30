@@ -6,6 +6,7 @@ import {
   type AgentSummary,
   agentProviderName,
   HOME_COMPUTER,
+  type RunnerConnection,
   type RunnerLook,
 } from "@openbot/contracts/ipc";
 import { isOneOf } from "@openbot/contracts/runtime-values";
@@ -58,6 +59,7 @@ const FETCHED_FILES = `${SHARED_FOLDER}/Transfers/agent-files`;
 export interface RunnerComputer {
   readonly id: string;
   readonly name: string;
+  readonly connection: RunnerConnection | null;
   readonly online: boolean;
   readonly supported: boolean;
 }
@@ -97,6 +99,7 @@ export interface RunnerLaunch {
 }
 
 interface RunnerState extends RunnerComputer {
+  readonly added: boolean;
   readonly enabled: boolean;
   readonly providers: readonly RunnerProviderId[];
 }
@@ -231,26 +234,38 @@ export class RunnerService {
     return this.#computers.list().find((computer) => computer.id === runnerId)?.name ?? null;
   }
 
+  readonly remove = Effect.fn("RunnerService.remove")(function* (this: RunnerService, runnerId: string) {
+    const computer = this.#computers.list().find(({ id }) => id === runnerId);
+    if (computer?.online && this.#openTurns.get(runnerId)?.working)
+      return yield* runnerFailed(sourceText("error.runner.computerBusy", { name: computer.name }));
+    yield* this.store.removeComputer(runnerId).pipe(toRunnerFailure);
+  }).bind(this);
+
   readonly states = Effect.fn("RunnerService.states")(function* (this: RunnerService) {
+    const states = yield* this.#readStates();
+    for (const { id, enabled } of states)
+      if (enabled && this.store.isAdded(id) === null) yield* this.store.addComputer(id).pipe(Effect.ignore);
+    return states.map((state): RunnerState => ({ ...state, added: this.store.isAdded(state.id) === true }));
+  }).bind(this);
+
+  readonly #readStates = Effect.fn("RunnerService.readStates")(function* (this: RunnerService) {
     return yield* Effect.forEach(
       this.#computers.list(),
       (computer) => {
         if (!computer.online || !computer.supported)
-          return Effect.succeed<RunnerState>({ ...computer, enabled: false, providers: [] });
+          return Effect.succeed({ ...computer, enabled: false, providers: [] });
         return this.#openRunner(computer.id, true).pipe(
-          Effect.map(
-            ({ answer }): RunnerState => ({
-              ...computer,
-              enabled: answer.enabled,
-              providers: answer.providers.map(({ id }) => id),
-            }),
-          ),
-          Effect.orElseSucceed((): RunnerState => ({ ...computer, online: false, enabled: false, providers: [] })),
+          Effect.map(({ answer }) => ({
+            ...computer,
+            enabled: answer.enabled,
+            providers: answer.providers.map(({ id }) => id),
+          })),
+          Effect.orElseSucceed(() => ({ ...computer, online: false, connection: null, enabled: false, providers: [] })),
         );
       },
       { concurrency: "unbounded" },
     );
-  }).bind(this);
+  });
 
   readonly launch = Effect.fn("RunnerService.launch")(function* (
     this: RunnerService,

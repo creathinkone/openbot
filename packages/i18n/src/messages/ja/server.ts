@@ -978,8 +978,6 @@ export const messages = {
   "server.settings.sharingEmpty": "ほかのコンピュータはまだありません。",
   "server.settings.sharingHosts": "SSH 設定から",
   "server.settings.sharingComputers": "あなたのコンピュータ",
-  "server.settings.sharingReady": "準備完了",
-  "server.settings.sharingRemoveSsh": "{name} への SSH 接続を削除",
   "server.settings.sharingAdd": "SSH で接続",
   "server.settings.sharingHost": "IP アドレスまたは SSH 名",
   "server.settings.sharingPort": "ポート",
@@ -999,4 +997,11 @@ export const messages = {
   "server.settings.sharingChangedHost":
     "{address} の SSH キーは、このコンピュータが記憶しているものと違います。再インストール後なら正常です。再インストールしていない場合は続けないでください。新しいキーは {fingerprint} です。",
   "server.settings.sharingTrust": "信頼して接続",
+  "server.settings.sharingFromAccount": "アカウントから",
+  "server.settings.sharingRemoveTitle": "{name} を削除しますか？",
+  "server.settings.sharingRemoveDescription":
+    "そこで動くエージェントは、このコンピュータに戻ります。OpenBot がコピーしたファイルは {name} に残ります。もう一度追加できます。",
+  "server.settings.sharingOverSsh": "SSH で接続中",
+  "server.settings.sharingDirect": "直接接続",
+  "server.settings.sharingRelayed": "OpenBot リレー経由で接続中",
 } as const satisfies PartialTranslation<typeof source>;

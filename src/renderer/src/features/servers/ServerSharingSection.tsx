@@ -1,6 +1,7 @@
 import {
   HOME_COMPUTER,
   type OpenBotDesktopApi,
+  type RunnerConnection,
   type RunnerLook,
   type RunnerSharing,
   type RunnerSshAdded,
@@ -20,6 +21,7 @@ import {
   AlertIcon,
   AlertTitle,
   Button,
+  ConfirmDialog,
   Dialog,
   Field,
   FlaskConical,
@@ -53,6 +55,7 @@ const READ_AGAIN_MS = 500;
 
 export type ServerRunnerCalls = Pick<
   OpenBotDesktopApi["runners"],
+  | "add"
   | "addOverSsh"
   | "cancelAddOverSsh"
   | "connectSsh"
@@ -63,6 +66,7 @@ export type ServerRunnerCalls = Pick<
   | "looks"
   | "onChanged"
   | "onSshProgress"
+  | "remove"
   | "saveLook"
   | "setSharing"
   | "sshHosts"
@@ -78,6 +82,12 @@ const STAGE_TEXT: Readonly<Record<RunnerSshStage, AppTextKey>> = {
 
 type MissingOpenBot = Exclude<RunnerSshAdded, { state: "added" }> & { address: string };
 
+const CONNECTION_TEXT: Readonly<Record<RunnerConnection, AppTextKey>> = {
+  ssh: "server.settings.sharingOverSsh",
+  direct: "server.settings.sharingDirect",
+  relay: "server.settings.sharingRelayed",
+};
+
 interface SharingState {
   sharing: RunnerSharing | null;
   routes: RunnerSshRoute[];
@@ -91,6 +101,7 @@ interface SharingState {
   progress: RunnerSshProgress | null;
   problem: string | null;
   missing: MissingOpenBot | null;
+  removing: string | null;
 }
 
 const newState = (): SharingState => ({
@@ -106,6 +117,7 @@ const newState = (): SharingState => ({
   progress: null,
   problem: null,
   missing: null,
+  removing: null,
 });
 
 export interface ServerSharingSection {
@@ -333,17 +345,80 @@ export function createServerSharingSection(
   function computerStatus(serverId: string): string {
     const route = state.routes.find((candidate) => candidate.serverId === serverId);
     const computer = state.computers.find((candidate) => candidate.id === serverId);
-    if (route && (!route.connected || !computer)) return routeStatus(route);
-    if (!computer?.online) return t("composer.runner.offline");
+    const sshProblem = route && !route.connected ? routeStatus(route) : null;
+    if (!computer?.online) return sshProblem ?? t("composer.runner.offline");
     if (!computer.supported) return t("composer.runner.update");
     if (!computer.enabled) return t("composer.runner.off");
     if (computer.providers.length === 0) return t("composer.runner.noProvider");
-    return route ? routeStatus(route) : t("server.settings.sharingReady");
+    const connection = computer.connection && t(CONNECTION_TEXT[computer.connection]);
+    return [connection, sshProblem].filter(Boolean).join(" · ");
   }
 
   const computerIds = () => [
-    ...new Set([...state.computers.map(({ id }) => id), ...state.routes.map(({ serverId }) => serverId)]),
+    ...new Set([
+      ...state.computers.filter(({ added }) => added).map(({ id }) => id),
+      ...state.routes.map(({ serverId }) => serverId),
+    ]),
   ];
+
+  function accountComputers(): RunnerSummary[] {
+    const typed = state.host.trim().toLocaleLowerCase();
+    if (!local()) return [];
+    return state.computers.filter(
+      ({ added, online, supported, name }) => !added && online && supported && name.toLocaleLowerCase().includes(typed),
+    );
+  }
+
+  async function addFromAccount({ id, name }: RunnerSummary): Promise<void> {
+    const calls = props.runner;
+    if (!calls || state.progress !== null) return;
+    const serverId = props.server.id;
+    const current = ++request;
+    setState((draft) => {
+      draft.problem = null;
+      draft.missing = null;
+      draft.progress = { stage: "connecting", detail: null };
+    });
+    try {
+      await calls.add(id);
+      const computers = await calls.list(serverId);
+      if (current !== request) return;
+      setState((draft) => {
+        draft.progress = null;
+        draft.computers = computers;
+        draft.adding = false;
+      });
+      actionToast.success(t("server.settings.sharingAdded", { name }));
+    } catch (error) {
+      if (current !== request) return;
+      setState((draft) => {
+        draft.progress = null;
+        draft.problem = errorMessage(error, t("server.settings.sharingFailed"));
+      });
+    }
+  }
+
+  async function remove(id: string): Promise<void> {
+    const calls = props.runner;
+    if (!calls) return;
+    const serverId = props.server.id;
+    await run("runner", async () => {
+      await calls.remove(id);
+      const [routes, computers, looks] = await Promise.all([
+        calls.sshRoutes(),
+        calls.list(serverId),
+        calls.looks(serverId),
+      ]);
+      setState((draft) => {
+        draft.routes = routes;
+        draft.computers = computers;
+        draft.looks = looks;
+      });
+    });
+    setState((draft) => {
+      draft.removing = null;
+    });
+  }
 
   function openDialog(): void {
     const calls = props.runner;
@@ -447,23 +522,43 @@ export function createServerSharingSection(
                 <ItemActions>
                   <RetrySsh route={state.routes.find((route) => route.serverId === serverId)} />
                   <EditLook id={serverId} />
-                  <Show when={state.routes.some((route) => route.serverId === serverId)}>
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      disabled={Boolean(busy())}
-                      aria-label={t("server.settings.sharingRemoveSsh", { name: nameOf(serverId) })}
-                      onClick={() => disconnect(serverId)}
-                    >
-                      {t("server.settings.runnerSshRemove")}
-                    </Button>
-                  </Show>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    disabled={Boolean(busy())}
+                    aria-label={t("server.settings.sharingRemoveTitle", { name: nameOf(serverId) })}
+                    onClick={() =>
+                      setState((draft) => {
+                        draft.removing = serverId;
+                      })
+                    }
+                  >
+                    {t("common.remove")}
+                  </Button>
                 </ItemActions>
               </Item>
             )}
           </For>
         </ItemGroup>
       </SettingsSection>
+    );
+  }
+
+  function RemoveDialog() {
+    const name = () => (state.removing === null ? "" : nameOf(state.removing));
+    return (
+      <ConfirmDialog
+        open={state.removing !== null}
+        onCancel={() =>
+          setState((draft) => {
+            draft.removing = null;
+          })
+        }
+        onConfirm={() => (state.removing === null ? undefined : remove(state.removing))}
+        title={t("server.settings.sharingRemoveTitle", { name: name() })}
+        description={t("server.settings.sharingRemoveDescription", { name: name() })}
+        confirmLabel={t("common.remove")}
+      />
     );
   }
 
@@ -559,6 +654,30 @@ export function createServerSharingSection(
                       onValueChange={(value) => edit({ host: value })}
                     />
                   </Field>
+                  <Show when={!working() && state.missing === null && accountComputers().length > 0}>
+                    <section class="server-sharing-hosts" aria-label={t("server.settings.sharingFromAccount")}>
+                      <Text variant="caption" tone="muted">
+                        {t("server.settings.sharingFromAccount")}
+                      </Text>
+                      <ul class="server-sharing-host-list">
+                        <For each={accountComputers()}>
+                          {(computer) => (
+                            <li>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                fullWidth
+                                onClick={() => void addFromAccount(computer)}
+                              >
+                                <span class="server-sharing-host-name">{computer.name}</span>
+                              </Button>
+                            </li>
+                          )}
+                        </For>
+                      </ul>
+                    </section>
+                  </Show>
                   <Show when={!working() && state.missing === null && suggestions().length > 0}>
                     <section class="server-sharing-hosts" aria-label={t("server.settings.sharingHosts")}>
                       <Text variant="caption" tone="muted">
@@ -722,6 +841,7 @@ export function createServerSharingSection(
           )}
         </Show>
         <SshDialog />
+        <RemoveDialog />
       </>
     );
   }

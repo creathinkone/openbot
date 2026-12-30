@@ -438,6 +438,7 @@ export class RemoteServerManager extends EventEmitter<RemoteServerEvents> {
   readonly #appVersion: string | null;
   #duplicateIds = retryOperationIds(randomUUID);
   readonly #hostRestartAway = new Map<string, number>();
+  readonly #connectionPaths = new Map<string, "direct" | "relay">();
   readonly #hostWaitReported = new Set<string>();
   readonly #webrtcTransport: TeamWebRtcClientTransport | null;
   readonly #workflowSpotSends = new Map<string, WorkflowSpotControl | null>();
@@ -694,7 +695,12 @@ export class RemoteServerManager extends EventEmitter<RemoteServerEvents> {
         ),
       );
     });
+    this.#webrtcTransport?.on("path", (serverId, path) => {
+      this.#connectionPaths.set(serverId, path === "p2p" ? "direct" : "relay");
+      this.#emitChanged();
+    });
     this.#webrtcTransport?.on("disconnected", (serverId) => {
+      this.#connectionPaths.delete(serverId);
       this.#refresh.forgetTaskConversations(serverId);
       this.sync.offline(serverId);
       const wasOnline = this.#connections.statusFor(serverId).state === "online";
@@ -1380,6 +1386,10 @@ export class RemoteServerManager extends EventEmitter<RemoteServerEvents> {
 
   knowsCapabilities(serverId: string): boolean {
     return !!this.#connections.compatibilityFor(serverId)?.negotiatedProtocol;
+  }
+
+  connectionPath(serverId: string): "direct" | "relay" | null {
+    return this.#connectionPaths.get(serverId) ?? null;
   }
 
   supportsCapability(serverId: string, capability: TeamCurrentCapability): boolean {

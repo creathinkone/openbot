@@ -997,8 +997,6 @@ export const messages = {
   "server.settings.sharingEmpty": "아직 다른 컴퓨터가 없습니다.",
   "server.settings.sharingHosts": "내 SSH 설정에서",
   "server.settings.sharingComputers": "내 컴퓨터",
-  "server.settings.sharingReady": "준비됨",
-  "server.settings.sharingRemoveSsh": "{name}의 SSH 연결 제거",
   "server.settings.sharingAdd": "SSH로 연결",
   "server.settings.sharingHost": "IP 주소 또는 SSH 이름",
   "server.settings.sharingPort": "포트",
@@ -1018,4 +1016,11 @@ export const messages = {
   "server.settings.sharingChangedHost":
     "{address}의 SSH 키가 이 컴퓨터가 기억하는 키와 다릅니다. 다시 설치한 뒤에는 정상입니다. 다시 설치하지 않았다면 계속하지 마세요. 새 키는 {fingerprint}입니다.",
   "server.settings.sharingTrust": "신뢰하고 연결",
+  "server.settings.sharingFromAccount": "내 계정에서",
+  "server.settings.sharingRemoveTitle": "{name}을(를) 제거할까요?",
+  "server.settings.sharingRemoveDescription":
+    "그곳에서 실행되던 에이전트는 다시 이 컴퓨터를 사용합니다. OpenBot이 복사한 파일은 {name}에 남습니다. 다시 추가할 수 있습니다.",
+  "server.settings.sharingOverSsh": "SSH로 연결됨",
+  "server.settings.sharingDirect": "직접 연결",
+  "server.settings.sharingRelayed": "OpenBot 릴레이로 연결됨",
 } as const satisfies PartialTranslation<typeof source>;

@@ -2,9 +2,14 @@ import type { RunnerProviderId } from "./team-protocol/runner-v1";
 
 export const HOME_COMPUTER = "home";
 
+export const RUNNER_CONNECTIONS = ["ssh", "direct", "relay"] as const;
+export type RunnerConnection = (typeof RUNNER_CONNECTIONS)[number];
+
 export type RunnerSummary = {
   id: string;
   name: string;
+  added: boolean;
+  connection: RunnerConnection | null;
   online: boolean;
   supported: boolean;
   enabled: boolean;

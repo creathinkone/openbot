@@ -1155,8 +1155,6 @@ export const messages = {
   "server.settings.sharingEmpty": "لا توجد أجهزة أخرى بعد.",
   "server.settings.sharingHosts": "من إعدادات SSH لديك",
   "server.settings.sharingComputers": "أجهزتك",
-  "server.settings.sharingReady": "جاهز",
-  "server.settings.sharingRemoveSsh": "إزالة اتصال SSH بـ {name}",
   "server.settings.sharingAdd": "الاتصال عبر SSH",
   "server.settings.sharingHost": "عنوان IP أو اسم SSH",
   "server.settings.sharingPort": "المنفذ",
@@ -1176,4 +1174,11 @@ export const messages = {
   "server.settings.sharingChangedHost":
     "مفتاح SSH الخاص بـ {address} ليس المفتاح الذي يتذكره هذا الكمبيوتر. هذا طبيعي بعد إعادة التثبيت. إذا لم تُعد تثبيته فلا تتابع. المفتاح الجديد هو {fingerprint}.",
   "server.settings.sharingTrust": "الوثوق والاتصال",
+  "server.settings.sharingFromAccount": "من حسابك",
+  "server.settings.sharingRemoveTitle": "هل تريد إزالة {name}؟",
+  "server.settings.sharingRemoveDescription":
+    "ستستخدم الوكلاء التي تعمل هناك هذا الكمبيوتر من جديد. تبقى الملفات التي نسخها OpenBot على {name}. يمكنك إضافته مرة أخرى.",
+  "server.settings.sharingOverSsh": "متصل عبر SSH",
+  "server.settings.sharingDirect": "اتصال مباشر",
+  "server.settings.sharingRelayed": "متصل عبر مرحّل OpenBot",
 } as const satisfies PartialTranslation<typeof source>;

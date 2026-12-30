@@ -979,8 +979,6 @@ export const messages = {
   "server.settings.sharingEmpty": "還沒有其他電腦。",
   "server.settings.sharingHosts": "來自你的 SSH 設定",
   "server.settings.sharingComputers": "你的電腦",
-  "server.settings.sharingReady": "就緒",
-  "server.settings.sharingRemoveSsh": "移除與 {name} 的 SSH 連線",
   "server.settings.sharingAdd": "透過 SSH 連線",
   "server.settings.sharingHost": "IP 地址或 SSH 名稱",
   "server.settings.sharingPort": "埠",
@@ -1000,4 +998,11 @@ export const messages = {
   "server.settings.sharingChangedHost":
     "{address} 的 SSH 金鑰與這台電腦記住的不同。重新安裝後這是正常的。如果你沒有重新安裝，請不要繼續。新金鑰是 {fingerprint}。",
   "server.settings.sharingTrust": "信任並連線",
+  "server.settings.sharingFromAccount": "來自你的帳戶",
+  "server.settings.sharingRemoveTitle": "移除 {name}？",
+  "server.settings.sharingRemoveDescription":
+    "在那裡執行的智慧體會重新使用這台電腦。OpenBot 複製的檔案會保留在 {name} 上。你可以再次新增它。",
+  "server.settings.sharingOverSsh": "已透過 SSH 連線",
+  "server.settings.sharingDirect": "直接連線",
+  "server.settings.sharingRelayed": "已透過 OpenBot 中繼連線",
 } as const satisfies PartialTranslation<typeof source>;

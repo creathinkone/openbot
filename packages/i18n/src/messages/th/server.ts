@@ -1006,8 +1006,6 @@ export const messages = {
   "server.settings.sharingEmpty": "ยังไม่มีคอมพิวเตอร์เครื่องอื่น",
   "server.settings.sharingHosts": "จากการตั้งค่า SSH ของคุณ",
   "server.settings.sharingComputers": "คอมพิวเตอร์ของคุณ",
-  "server.settings.sharingReady": "พร้อม",
-  "server.settings.sharingRemoveSsh": "ลบการเชื่อมต่อ SSH กับ {name}",
   "server.settings.sharingAdd": "เชื่อมต่อผ่าน SSH",
   "server.settings.sharingHost": "ที่อยู่ IP หรือชื่อ SSH",
   "server.settings.sharingPort": "พอร์ต",
@@ -1027,4 +1025,11 @@ export const messages = {
   "server.settings.sharingChangedHost":
     "คีย์ SSH ของ {address} ไม่ตรงกับที่คอมพิวเตอร์เครื่องนี้จำไว้ ซึ่งเป็นเรื่องปกติหลังติดตั้งใหม่ หากคุณไม่ได้ติดตั้งใหม่ อย่าดำเนินการต่อ คีย์ใหม่คือ {fingerprint}",
   "server.settings.sharingTrust": "เชื่อถือและเชื่อมต่อ",
+  "server.settings.sharingFromAccount": "จากบัญชีของคุณ",
+  "server.settings.sharingRemoveTitle": "นำ {name} ออกหรือไม่",
+  "server.settings.sharingRemoveDescription":
+    "เอเจนต์ที่ทำงานที่นั่นจะกลับมาใช้คอมพิวเตอร์เครื่องนี้ ไฟล์ที่ OpenBot คัดลอกจะยังอยู่บน {name} คุณเพิ่มกลับได้อีก",
+  "server.settings.sharingOverSsh": "เชื่อมต่อผ่าน SSH",
+  "server.settings.sharingDirect": "การเชื่อมต่อโดยตรง",
+  "server.settings.sharingRelayed": "เชื่อมต่อผ่านรีเลย์ของ OpenBot",
 } as const satisfies PartialTranslation<typeof source>;

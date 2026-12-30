@@ -1445,6 +1445,8 @@ const openbotApi: OpenBotDesktopApi = {
     choose: decodeChosenRunner,
     looks: decodeRunnerLookList,
     saveLook: decodeRunnerLookList,
+    add: decodeVoid,
+    remove: decodeVoid,
     getSharing: decodeRunnerSharing,
     setSharing: decodeSavedRunnerSharing,
     changed: decodeVoid,

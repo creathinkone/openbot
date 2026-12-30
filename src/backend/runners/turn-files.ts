@@ -24,6 +24,10 @@ export class OpenTurns {
     this.#unknownWork = unknownWork;
   }
 
+  get working(): boolean {
+    return this.#working.size > 0;
+  }
+
   add(source: object, agentId: string): void {
     this.#working.set(source, agentId);
   }

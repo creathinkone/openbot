@@ -714,6 +714,40 @@ async function limits(): Promise<void> {
   await world.close();
 }
 
+async function removedComputer(): Promise<void> {
+  const world = await newWorld("agents-removed");
+  const { agents, runners, close } = await world.openHome();
+  const agent = await createAgent(agents, "Ada");
+  const isAdded = async () => (await runCauseEffect(runners.states())).find(({ id }) => id === RUNNER_ID)?.added;
+  check("a runner of the account is in the list", (await isAdded()) === true);
+  await runCauseEffect(agents.chooseRunner({ agentId: agent.id, taskId: null, target: "agent", runnerId: RUNNER_ID }));
+  await choose(agents, agent.id, null, RUNNER_ID);
+  await send(agents, agent.id, "STEP:slow-removed");
+  await waitFor("the work on the runner", () => world.starts("slow-removed").length === 1);
+  const refused = await runCauseEffect(runners.remove(RUNNER_ID)).then(
+    () => "",
+    (error: unknown) => String(error),
+  );
+  check("a computer with a working agent is not removed", refused.includes("works on"), refused);
+  world.release("slow-removed");
+  await chatSays(agents, agent.id, "Result of slow-removed");
+  await waitForIdle(agents, agent.id);
+  await runCauseEffect(runners.remove(RUNNER_ID));
+  const { store } = runners;
+  check(
+    "a removed computer is the choice of no agent and no chat",
+    store.agentRunner(agent.id) === null && store.runnerFor(agent.id, agents.runnerThreadId(agent.id, null)) === null,
+  );
+  check("it stays out of the list, also when it is still a runner", (await isAdded()) === false);
+  await send(agents, agent.id, "STEP:home-again");
+  await waitFor("the next step", () => world.starts("home-again").length === 1);
+  check("the agent works at home again", processOn(world, "home", "home-again") > 0);
+  await runCauseEffect(store.addComputer(RUNNER_ID));
+  check("it can be added again", (await isAdded()) === true);
+  await close();
+  await world.close();
+}
+
 async function homeThread(): Promise<void> {
   const world = await newWorld("agents-home-thread");
   const { agents, close } = await world.openHome();
@@ -1754,7 +1788,7 @@ async function bigFilesKnown(): Promise<void> {
   check("the same list is not sent again", (await told("same")) === undefined, world.starts("same"));
   writeFileSync(join(world.root, "ask"), JSON.stringify({ tool: "read_agent", arguments: { path: "late.bin" } }));
   await told("ask");
-  const [homeId = ""] = readdirSync(world.runnerRoot);
+  const homeId = readdirSync(world.runnerRoot).find((name) => !name.startsWith(".")) ?? "";
   const file = join(world.runnerRoot, homeId, "Agents", agent.id, "late.bin");
   check("the agent gets the file with its path only", existsSync(file) && !existsSync(`${file}.not-copied`), file);
   check(
@@ -1842,6 +1876,7 @@ const scenarios = {
   spentOnRunner,
   runnerInstructionsFit,
   homeThread,
+  removedComputer,
   signedOutChannel,
   homeUpdate,
   stopAllSignedOut,

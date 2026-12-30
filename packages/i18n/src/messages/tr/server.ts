@@ -996,8 +996,6 @@ export const messages = {
   "server.settings.sharingEmpty": "Henüz başka bilgisayar yok.",
   "server.settings.sharingHosts": "SSH ayarlarınızdan",
   "server.settings.sharingComputers": "Bilgisayarlarınız",
-  "server.settings.sharingReady": "Hazır",
-  "server.settings.sharingRemoveSsh": "{name} ile SSH bağlantısını kaldır",
   "server.settings.sharingAdd": "SSH ile bağlan",
   "server.settings.sharingHost": "IP adresi veya SSH adı",
   "server.settings.sharingPort": "Port",
@@ -1017,4 +1015,11 @@ export const messages = {
   "server.settings.sharingChangedHost":
     "{address} adresinin SSH anahtarı, bu bilgisayarın hatırladığı anahtar değil. Yeniden kurulumdan sonra bu normaldir. Yeniden kurmadıysan devam etme. Yeni anahtar: {fingerprint}.",
   "server.settings.sharingTrust": "Güven ve bağlan",
+  "server.settings.sharingFromAccount": "Hesabından",
+  "server.settings.sharingRemoveTitle": "{name} kaldırılsın mı?",
+  "server.settings.sharingRemoveDescription":
+    "Orada çalışan ajanlar yeniden bu bilgisayarı kullanır. OpenBot’un kopyaladığı dosyalar {name} üzerinde kalır. Yeniden ekleyebilirsin.",
+  "server.settings.sharingOverSsh": "SSH ile bağlı",
+  "server.settings.sharingDirect": "Doğrudan bağlantı",
+  "server.settings.sharingRelayed": "OpenBot aktarıcısı üzerinden bağlı",
 } as const satisfies PartialTranslation<typeof source>;

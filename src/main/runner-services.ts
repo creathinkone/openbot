@@ -54,7 +54,7 @@ export function refusedWith(status: number | null, message: string): RunnerRefus
   return status === 400 ? new RunnerRefused(message) : new RunnerClosed(message);
 }
 
-type RunnerServers = Pick<RemoteServerManager, "list" | "request" | "supportsCapability">;
+type RunnerServers = Pick<RemoteServerManager, "connectionPath" | "list" | "request" | "supportsCapability">;
 
 interface RunnerRoutes {
   readonly servers: () => RunnerServers | null;
@@ -96,6 +96,7 @@ export function runnerComputers({ servers, ssh, onChanged }: RunnerRoutes): Runn
         return {
           id: server.id,
           name: server.name,
+          connection: overSsh ? "ssh" : online ? (servers()?.connectionPath(server.id) ?? null) : null,
           online: online || overSsh,
           supported: overSsh || !online || servers()?.supportsCapability(server.id, RUNNER_CAPABILITY) === true,
         };
@@ -155,6 +156,8 @@ interface RunnerChoicesOptions {
 
 export interface RunnerChoices extends TeamApiRunnerChoices {
   saveLook(look: SaveRunnerLookInput): Promise<RunnerLook[]>;
+  add(runnerId: string): Promise<void>;
+  remove(runnerId: string): Promise<void>;
 }
 
 export function createRunnerChoices({ runners, agents }: RunnerChoicesOptions): RunnerChoices {
@@ -185,6 +188,8 @@ export function createRunnerChoices({ runners, agents }: RunnerChoicesOptions): 
       return read(input);
     },
     looks: () => runners.looks(),
+    add: (runnerId) => runCauseEffect(runners.store.addComputer(runnerId)),
+    remove: (runnerId) => runCauseEffect(runners.remove(runnerId)),
     saveLook: async (look) => {
       await runCauseEffect(runners.store.setLook(look));
       return runners.looks();

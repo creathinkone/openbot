@@ -978,8 +978,6 @@ export const messages = {
   "server.settings.sharingEmpty": "还没有其他电脑。",
   "server.settings.sharingHosts": "来自你的 SSH 设置",
   "server.settings.sharingComputers": "你的电脑",
-  "server.settings.sharingReady": "就绪",
-  "server.settings.sharingRemoveSsh": "移除与 {name} 的 SSH 连接",
   "server.settings.sharingAdd": "通过 SSH 连接",
   "server.settings.sharingHost": "IP 地址或 SSH 名称",
   "server.settings.sharingPort": "端口",
@@ -999,4 +997,11 @@ export const messages = {
   "server.settings.sharingChangedHost":
     "{address} 的 SSH 密钥与这台电脑记住的不同。重新安装后这是正常的。如果你没有重新安装，请不要继续。新密钥是 {fingerprint}。",
   "server.settings.sharingTrust": "信任并连接",
+  "server.settings.sharingFromAccount": "来自你的账户",
+  "server.settings.sharingRemoveTitle": "移除 {name}？",
+  "server.settings.sharingRemoveDescription":
+    "在那里运行的智能体会重新使用这台电脑。OpenBot 复制的文件会保留在 {name} 上。你可以再次添加它。",
+  "server.settings.sharingOverSsh": "已通过 SSH 连接",
+  "server.settings.sharingDirect": "直接连接",
+  "server.settings.sharingRelayed": "已通过 OpenBot 中继连接",
 } as const satisfies PartialTranslation<typeof source>;

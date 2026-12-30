@@ -43,7 +43,7 @@ export function RunnerChoice(props: { view: RunnerChoiceView }) {
   };
   const options = createMemo<RunnerOption[]>(
     () => {
-      const shown = props.view.runners.filter((runner) => runner.enabled || !runner.online || runner.id === chosen());
+      const shown = props.view.runners.filter((runner) => runner.added || runner.id === chosen());
       const listed = chosen() === HOME_COMPUTER || shown.some((runner) => runner.id === chosen());
       return [
         { id: HOME_COMPUTER, name: state().homeName, status: null },

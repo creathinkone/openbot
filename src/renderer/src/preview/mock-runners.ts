@@ -12,12 +12,23 @@ const RUNNERS: readonly RunnerSummary[] = [
   {
     id: "server-office",
     name: "Office PC",
+    added: true,
+    connection: "direct",
     online: true,
     supported: true,
     enabled: true,
     providers: ["claude", "codex"],
   },
-  { id: "server-vps", name: "Build VPS", online: false, supported: true, enabled: false, providers: [] },
+  {
+    id: "server-vps",
+    name: "Build VPS",
+    added: false,
+    connection: "direct",
+    online: true,
+    supported: true,
+    enabled: false,
+    providers: [],
+  },
 ];
 
 const HOME_NAME = "MacBook Pro";
@@ -28,6 +39,7 @@ export function createMockRunners(): OpenBotDesktopApi["runners"] {
   const chats = new Map<string, string>();
   const listeners = new Set<() => void>();
   const sharing = new Set<string>();
+  const added = new Map(RUNNERS.map((runner) => [runner.id, runner.added]));
   const saved = new Map<string, SaveRunnerLookInput>();
   const looks = (): RunnerLook[] =>
     [{ id: HOME_COMPUTER, name: HOME_NAME }, ...RUNNERS].map(({ id, name }) => ({
@@ -54,17 +66,18 @@ export function createMockRunners(): OpenBotDesktopApi["runners"] {
   };
   return {
     list: async () =>
-      RUNNERS.map((runner) =>
-        sshRoutes.has(runner.id)
-          ? {
-              ...runner,
-              name: nameOf(runner.id) ?? runner.name,
-              online: true,
-              enabled: true,
-              providers: ["claude", "codex"],
-            }
-          : { ...structuredClone(runner), name: nameOf(runner.id) ?? runner.name },
-      ),
+      RUNNERS.map((runner) => {
+        const overSsh = sshRoutes.has(runner.id);
+        const isAdded = added.get(runner.id) === true;
+        return {
+          ...structuredClone(runner),
+          name: nameOf(runner.id) ?? runner.name,
+          added: isAdded,
+          connection: overSsh ? "ssh" : runner.connection,
+          enabled: isAdded,
+          providers: isAdded ? ["claude", "codex"] : [],
+        };
+      }),
     readChat: async ({ agentId, taskId }) => read(agentId, taskId),
     choose: async ({ agentId, taskId, target, runnerId }) => {
       const choices = target === "agent" ? agents : chats;
@@ -75,6 +88,15 @@ export function createMockRunners(): OpenBotDesktopApi["runners"] {
       return read(agentId, taskId);
     },
     looks: async () => looks(),
+    add: async (id) => {
+      added.set(id, true);
+      for (const listener of listeners) listener();
+    },
+    remove: async (id) => {
+      added.set(id, false);
+      sshRoutes.delete(id);
+      for (const listener of listeners) listener();
+    },
     saveLook: async (look) => {
       saved.set(look.id, structuredClone(look));
       for (const listener of listeners) listener();
@@ -104,6 +126,7 @@ export function createMockRunners(): OpenBotDesktopApi["runners"] {
     addOverSsh: async ({ address, install }) => {
       if (!install) return { state: "notInstalled" };
       const serverId = "server-vps";
+      added.set(serverId, true);
       sshRoutes.set(serverId, { serverId, address, connected: true, problem: null, refused: false });
       return { state: "added", serverId };
     },

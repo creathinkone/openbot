@@ -247,7 +247,9 @@ export async function runnerWorld(
   const { port } = address;
 
   const computers = (link: Link): RunnerComputers => ({
-    list: () => [{ id: RUNNER_ID, name: "Office PC", online: link.online, supported: link.supported }],
+    list: () => [
+      { id: RUNNER_ID, name: "Office PC", connection: null, online: link.online, supported: link.supported },
+    ],
     ready: () => true,
     onChanged: (listener) => {
       link.changed.add(listener);

@@ -1133,8 +1133,6 @@ export const messages = {
   "server.settings.sharingEmpty": "Belum ada komputer lain.",
   "server.settings.sharingHosts": "Dari pengaturan SSH Anda",
   "server.settings.sharingComputers": "Komputer Anda",
-  "server.settings.sharingReady": "Siap",
-  "server.settings.sharingRemoveSsh": "Hapus koneksi SSH ke {name}",
   "server.settings.sharingAdd": "Hubungkan lewat SSH",
   "server.settings.sharingHost": "Alamat IP atau nama SSH",
   "server.settings.sharingPort": "Port",
@@ -1154,4 +1152,11 @@ export const messages = {
   "server.settings.sharingChangedHost":
     "Kunci SSH {address} bukan kunci yang diingat komputer ini. Ini normal setelah instalasi ulang. Jika Anda tidak menginstalnya ulang, jangan lanjutkan. Kunci barunya {fingerprint}.",
   "server.settings.sharingTrust": "Percayai dan hubungkan",
+  "server.settings.sharingFromAccount": "Dari akun Anda",
+  "server.settings.sharingRemoveTitle": "Hapus {name}?",
+  "server.settings.sharingRemoveDescription":
+    "Agen yang berjalan di sana kembali memakai komputer ini. File yang disalin OpenBot tetap ada di {name}. Anda dapat menambahkannya lagi.",
+  "server.settings.sharingOverSsh": "Terhubung lewat SSH",
+  "server.settings.sharingDirect": "Koneksi langsung",
+  "server.settings.sharingRelayed": "Terhubung lewat relay OpenBot",
 } as const satisfies PartialTranslation<typeof source>;
