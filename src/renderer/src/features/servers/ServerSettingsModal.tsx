@@ -20,6 +20,21 @@ import { GOOGLE_APPS_USAGE_CAPABILITY } from "@openbot/contracts/team-protocol/g
 import { OPENBOT_MCP_CAPABILITY } from "@openbot/contracts/team-protocol/openbot-mcp-v1";
 import type { AppTextKey } from "@openbot/i18n";
 import { classifyFailure } from "@openbot/telemetry";
+import "@openbot/ui/features/servers/google-apps-usage.css";
+import "@openbot/ui/features/servers/server-audit-log.css";
+import "@openbot/ui/features/servers/server-links.css";
+import "@openbot/ui/features/import/agent-import.css";
+import "@openbot/ui/features/transfer/instance-transfer.css";
+import "@openbot/ui/features/settings/settings-hosted-sites.css";
+import "@openbot/ui/features/game-studio/site-modal.css";
+import "@openbot/ui/features/game-studio/studio-explore-cover.css";
+import "@openbot/ui/features/settings/github-connector.css";
+import "@openbot/ui/features/settings/onepassword-connector.css";
+import "./server-mcp.css";
+import "./server-company-sign-in.css";
+import "@openbot/ui/features/marketplace/marketplace.css";
+import "@openbot/ui/features/settings/logo-color-picker.css";
+import "@openbot/ui/features/settings/agent-voices.css";
 import {
   Alert,
   AlertActions,
@@ -67,9 +82,11 @@ import {
 import { SettingsHostedSitesTab } from "@openbot/ui/features/settings/SettingsHostedSitesTab";
 import {
   createSettingsHostedSitesStore,
+  type HostedSiteApps,
   type HostedSiteDeleteResult,
 } from "@openbot/ui/features/settings/stores/hosted-sites-store";
 import { useText } from "@openbot/ui/text";
+import { useUnsavedEdits } from "@openbot/ui/unsaved-edits";
 import type { JSX } from "@solidjs/web";
 import { createEffect, createMemo, createSignal, For, flush, onCleanup, Show, untrack } from "solid-js";
 import { actionToast } from "../../action-toast";
@@ -78,6 +95,7 @@ import type { CrmHost } from "../crm/crm-port";
 import { serverHasEmailMultiAccount } from "../email/email-access";
 import type { EmailHost } from "../email/email-port";
 import { type ServerStorageOptions, ServerStoragePanel } from "../files/ServerStoragePanel";
+import { createRetentionDraft } from "../files/server-retention";
 import { hostedPlanStorageGb } from "../files/storage-usage";
 import { type HostProviderSettings, HostProviderSettingsPanel } from "../settings/ProviderSettingsSection";
 import type { HostClaudeUserSetupOptions, ProviderClaudeUserSetupSource } from "../settings/provider-claude-user-setup";
@@ -168,7 +186,7 @@ export interface ServerSettingsModalProps {
   loadErrorReference?: string | null;
   restoreFocusTarget?: HTMLElement | null;
   onRetry: () => Promise<void>;
-  onSaveIdentity: (input: { serverName: string; logo?: AvatarImageInput | null }) => Promise<void>;
+  onSaveIdentity: (input: { serverName?: string; logo?: AvatarImageInput | null }) => Promise<void>;
   onSaveAppearance?: ((appearance: ServerAppearance | null, serverId: string) => Promise<void>) | undefined;
   onSetPublished: (published: boolean) => Promise<void>;
   onRotateHostKey?: (() => Promise<void>) | undefined;
@@ -240,7 +258,9 @@ export interface ServerSettingsModalProps {
 }
 
 export interface ServerHostedSitesOptions {
-  api: Pick<HostedSitesDesktopApi, "list" | "delete">;
+  api: Pick<HostedSitesDesktopApi, "list" | "delete"> &
+    Partial<Pick<HostedSitesDesktopApi, "setLiveCreditCap" | "buySiteSlots">>;
+  apps?: HostedSiteApps | undefined;
   onOpenSite: (url: string) => void;
   trackDelete?: () => (result: HostedSiteDeleteResult) => void;
   onSeePlans?: (() => void) | undefined;
@@ -579,6 +599,8 @@ export function ServerSettingsModal(props: ServerSettingsModalProps) {
   const audit = createServerAuditSection(host, () => section() === "audit");
   const agents = createServerAgentsSection(host, () => section() === "agents");
   const memory = createServerMemorySection(host);
+  const retentionDraft = createRetentionDraft();
+  useUnsavedEdits(retentionDraft.held);
 
   const sectionSupported = (value: ServerSettingsSection): boolean => {
     switch (value) {
@@ -703,6 +725,9 @@ export function ServerSettingsModal(props: ServerSettingsModalProps) {
       get hostedSitesApi() {
         return props.hostedSites?.api;
       },
+      get apps() {
+        return props.hostedSites?.apps;
+      },
       get trackDelete() {
         return props.hostedSites?.trackDelete;
       },
@@ -734,7 +759,7 @@ export function ServerSettingsModal(props: ServerSettingsModalProps) {
     () => ({
       open: props.open,
       id: props.server.id,
-      name: props.server.kind === "local" && !props.hostStatus?.configured ? "" : props.server.name,
+      name: props.server.kind === "local" && !props.hostStatus?.serverName ? "" : props.server.name,
       logoUrl: props.server.logoUrl,
       editing: general.editing(),
       initialSection: untrack(availableInitialSection),
@@ -752,6 +777,8 @@ export function ServerSettingsModal(props: ServerSettingsModalProps) {
         audit.resetForServer();
         sharing.resetForServer();
         agents.resetForServer();
+        hostedSites.resetForServer();
+        retentionDraft.clear();
       }
       if (!editing) general.syncFromServer(name, logoUrl);
     },
@@ -1085,6 +1112,7 @@ export function ServerSettingsModal(props: ServerSettingsModalProps) {
                 serverId={props.server.id}
                 storageGb={hostedPlanStorageGb(props.server)}
                 members={props.members}
+                retentionDraft={retentionDraft}
                 {...storage()}
               />
             </Tabs.Content>

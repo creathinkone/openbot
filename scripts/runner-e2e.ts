@@ -7,6 +7,7 @@ import {
   mkdtempSync,
   readdirSync,
   readFileSync,
+  renameSync,
   rmSync,
   statSync,
   symlinkSync,
@@ -840,6 +841,33 @@ async function files(): Promise<void> {
   rmSync(join(workspace, "real"), { recursive: true });
   await sync();
   check("a deleted repository leaves no folder", !existsSync(join(remoteWorkspace, "real")));
+
+  const sharedFolder = join(homeRoot, "Shared");
+  const movedShared = join(homeRoot, "Shared-data/OpenBot/Shared");
+  write(sharedFolder, "team.txt", "before the move");
+  await sync();
+  mkdirSync(join(homeRoot, "Shared-data/OpenBot"), { recursive: true });
+  renameSync(sharedFolder, movedShared);
+  symlinkSync(movedShared, sharedFolder, "junction");
+  write(remoteRoot, "Shared/team.txt", "from the runner");
+  write(movedShared, "home.txt", "from home");
+  await sync();
+  check(
+    "the Shared folder synchronizes when OpenBot moved it away from another app",
+    read(movedShared, "team.txt") === "from the runner" && read(remoteRoot, "Shared/home.txt") === "from home",
+    [read(movedShared, "team.txt"), read(remoteRoot, "Shared/home.txt")],
+  );
+  rmSync(sharedFolder);
+  symlinkSync("/etc", sharedFolder);
+  await run(Effect.ignore(service.syncAgent(ada, RUNNER_ID, ALL)));
+  check(
+    "a Shared folder that is a link to another place does not synchronize",
+    !existsSync(join(remoteRoot, "Shared/hosts")) && read(remoteRoot, "Shared/team.txt") === "from the runner",
+  );
+  rmSync(sharedFolder);
+  renameSync(movedShared, sharedFolder);
+  rmSync(join(homeRoot, "Shared-data"), { recursive: true });
+  await sync();
 
   const bob = { id: "agent-bob", workspacePath: join(homeRoot, "Agents", "agent-bob") };
   const fetched = await run(service.fetchAgentFiles(bob, RUNNER_ID, "bob.txt"));

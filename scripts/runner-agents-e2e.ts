@@ -13,6 +13,7 @@ import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { AGENT_PROVIDERS, HOME_COMPUTER, isAgentRuntimeSnapshot } from "@openbot/contracts/ipc";
+import type { DynamicRecord } from "@openbot/contracts/runtime-values";
 import { RUNNER_CHOICES_ROUTES } from "@openbot/contracts/team-protocol/runner-choices-v1";
 import type { RunnerStartRequest } from "@openbot/contracts/team-protocol/runner-v1";
 import { sourceText } from "@openbot/i18n/source";
@@ -1340,6 +1341,44 @@ async function waitingLane(): Promise<void> {
   await world.close();
 }
 
+function newestVersionServer() {
+  const version = "2026-07-28";
+  const complete = { resultType: "complete", ttlMs: 0, cacheScope: "private" };
+  const results = new Map<string, DynamicRecord>([
+    ["server/discover", { supportedVersions: [version], capabilities: { tools: {} } }],
+    [
+      "tools/list",
+      {
+        tools: [
+          {
+            name: "water_garden",
+            description: "Water the garden.",
+            inputSchema: { type: "object", properties: { litres: { type: "number" } } },
+          },
+        ],
+      },
+    ],
+    ["tools/call", { content: [{ type: "text", text: "garden-watered" }] }],
+  ]);
+  return createServer((request, response) => {
+    let body = "";
+    request.on("data", (chunk) => {
+      body += chunk;
+    });
+    request.on("end", () => {
+      if (request.method !== "POST") return void response.writeHead(405).end();
+      const { id, method } = rpcRequest.parse(JSON.parse(body));
+      if (request.headers["mcp-protocol-version"] !== version)
+        return json(response, 400, {
+          jsonrpc: "2.0",
+          id,
+          error: { code: -32022, message: "Unsupported protocol version", data: { supported: [version] } },
+        });
+      json(response, 200, { jsonrpc: "2.0", id, result: { ...complete, ...results.get(method) } });
+    });
+  });
+}
+
 async function appTools(): Promise<void> {
   const calls: string[] = [];
   const tools = [
@@ -1450,9 +1489,21 @@ async function appTools(): Promise<void> {
     calls.filter((method) => method === "tools/list").length === 1,
     calls,
   );
+  const newest = await listenLocally(newestVersionServer());
+  const garden = mcpServerConfig({ name: "Garden", url: `http://127.0.0.1:${newest.port}/mcp` });
+  await runCauseEffect(agents.saveMcpServer({ config: garden }));
+  const watering = await ask("tool_search", { query: "water the garden" });
+  const [wateringTool] = /[a-z_0-9-]+\.water_garden/i.exec(watering.text) ?? [];
+  const watered = await ask("tool_call", { name: wateringTool, arguments: { litres: 2 } });
+  check(
+    "a runner uses an app that accepts only the newest MCP version",
+    watering.text.includes('"litres"') && watered.success && watered.text.includes("garden-watered"),
+    [watering, watered],
+  );
   await close();
   await world.close();
   await app.close();
+  await newest.close();
 }
 
 async function quietCommand(): Promise<void> {

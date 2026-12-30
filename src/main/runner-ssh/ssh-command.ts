@@ -95,7 +95,7 @@ function sshProblem(target: SshTarget, output: string): string {
 
 export type SshRefusal = "hostKey" | "changedHostKey" | "signIn";
 
-export class SshProblem extends Error {
+class SshProblem extends Error {
   constructor(
     message: string,
     readonly refusal: SshRefusal | null,

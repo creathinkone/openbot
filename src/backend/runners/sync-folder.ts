@@ -20,6 +20,7 @@ import { sourceText } from "@openbot/i18n/source";
 import { Effect, Semaphore } from "effect";
 import { yieldToEventLoop } from "../effect-boundary";
 import { sha256File } from "../file-hash";
+import { sharedFolderPlace } from "../shared-folder-guard";
 import { type RunnerFailure, runnerIO, runnerRefused, toRunnerFailure } from "./runner-failure";
 import { LARGE_FILE_BYTES } from "./sync-plan";
 
@@ -38,6 +39,7 @@ const LEFT_OUT_FOLDERS: ReadonlySet<string> = new Set([
 const LEFT_OUT_FILES: ReadonlySet<string> = new Set([".DS_Store", "Thumbs.db", "desktop.ini"]);
 const LEFT_OUT_SHARED_FOLDERS: readonly string[] = ["Shared/Data", "Shared/Transfers"];
 const AGENTS_FOLDER = "Agents";
+const SHARED_FOLDER = "Shared";
 const GIT_FOLDERS: ReadonlySet<string> = new Set(["refs", "objects"]);
 const GIT_HEAD = /\/\.git\/(?:modules\/(?!.*\/(?:logs|refs)\/).+\/)?HEAD$/u;
 const NEW_FILE_MODE = 0o600;
@@ -247,7 +249,7 @@ export class SyncFolder implements SyncSide {
       const parts = path.split("/").slice(0, -1);
       const kept = parts[0] === AGENTS_FOLDER ? 2 : 1;
       const git = parts.indexOf(".git");
-      const repository = git === -1 ? null : join(this.#root, ...parts.slice(0, git + 1));
+      const repository = git === -1 ? null : this.#placeOf(parts.slice(0, git + 1).join("/"));
       const works = repository !== null && (await lstat(join(repository, "HEAD")).then(isThere, isNotThere));
       if (repository !== null && !works) {
         await removeEmptyFolders(repository);
@@ -255,7 +257,7 @@ export class SyncFolder implements SyncSide {
       }
       for (; parts.length > kept; parts.pop()) {
         if (works && (parts.length <= git + 1 || GIT_FOLDERS.has(parts.at(-1) ?? ""))) return;
-        await rmdir(join(this.#root, ...parts));
+        await rmdir(this.#placeOf(parts.join("/")));
       }
     }).pipe(Effect.ignore);
   }
@@ -269,9 +271,15 @@ export class SyncFolder implements SyncSide {
     return kept;
   }).bind(this);
 
+  #placeOf(path: string): string {
+    const [first = "", ...rest] = path.split("/");
+    const top = join(this.#root, first);
+    return join(first === SHARED_FOLDER ? sharedFolderPlace(top) : top, ...rest);
+  }
+
   #entries(path: string) {
     return runnerIO(async () => {
-      const directory = join(this.#root, ...path.split("/"));
+      const directory = this.#placeOf(path);
       if (!(await lstat(directory)).isDirectory()) throw new Error(`${path} is not a folder.`);
       const entries = [];
       for await (const entry of await opendir(directory)) entries.push(entry);
@@ -280,14 +288,14 @@ export class SyncFolder implements SyncSide {
   }
 
   #removeOldUpload(folder: string, name: string): Effect.Effect<void> {
-    const partial = join(this.#root, ...folder.split("/"), name);
+    const partial = join(this.#placeOf(folder), name);
     return runnerIO(async () => {
       if (Date.now() - (await lstat(partial)).mtimeMs > PARTIAL_UPLOAD_KEPT_MS) await unlink(partial);
     }).pipe(Effect.ignore);
   }
 
   readonly #fileEntry = Effect.fn("SyncFolder.fileEntry")(function* (this: SyncFolder, path: string) {
-    const target = join(this.#root, ...path.split("/"));
+    const target = this.#placeOf(path);
     const info = yield* runnerIO(() => stat(target, { bigint: true }));
     const limit = path.split("/").includes(".git") ? LARGE_FILE_BYTES : RUNNER_LIMITS.fileBytes;
     if (info.size > BigInt(limit)) return yield* runnerRefused(`${path} is too large.`);
@@ -326,14 +334,13 @@ export class SyncFolder implements SyncSide {
 
   readonly #safePath = Effect.fn("SyncFolder.safePath")(function* (this: SyncFolder, path: string) {
     if (!isRunnerPath(path)) return yield* runnerRefused("The file path is not valid.");
-    let current = this.#root;
-    for (const part of path.split("/")) {
-      current = join(current, part);
-      const place = current;
+    const parts = path.split("/");
+    for (let count = 1; count <= parts.length; count += 1) {
+      const place = this.#placeOf(parts.slice(0, count).join("/"));
       const info = yield* runnerIO(() => lstat(place)).pipe(Effect.orElseSucceed(() => null));
       if (!info) break;
       if (info.isSymbolicLink()) return yield* runnerRefused(sourceText("error.runner.throughLink", { path }));
     }
-    return join(this.#root, ...path.split("/"));
+    return this.#placeOf(path);
   });
 }

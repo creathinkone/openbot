@@ -67,7 +67,7 @@ export function RunnerChoice(props: { view: RunnerChoiceView }) {
         optionDisabled={(option) => option.status !== null && option.id !== chosen()}
         sameWidth={false}
         placement="bottom-end"
-        value={options().find((option) => option.id === chosen())}
+        value={options().find((option) => option.id === chosen()) ?? null}
         onOpenChange={(open) => {
           if (open) props.view.onOpen();
         }}
