@@ -31,7 +31,7 @@ export type AgentModelsAgent = Pick<
   | "providerAccountId"
   | "pendingRuntime"
   | "access"
->;
+> & { hasOwnPicture?: boolean | undefined };
 
 export interface AgentModelsCatalog {
   models: ClientAgentModelOption[];

@@ -4098,7 +4098,7 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
     setMobilePane("conversation");
     channels.close();
     showAgents();
-    if (!creating()) setAgentAvatar(newAgentAvatar(sharedAvatarStyle(workspace.profiles())));
+    if (!creating()) setAgentAvatar(newAgentAvatar(sharedAvatarStyle(workspace.state.agents)));
     setCreating(true);
   }
   createSettingsShortcut(openAccountSettings);
@@ -5596,7 +5596,7 @@ function WebWorkspaceFrame(props: WebWorkspaceProps) {
                       if (firstAgentServerId)
                         startFirstMorning({ accountId: props.accountId, serverId: firstAgentServerId, agentId });
                       await workspace.refresh();
-                      setAgentAvatar(newAgentAvatar(sharedAvatarStyle(workspace.profiles())));
+                      setAgentAvatar(newAgentAvatar(sharedAvatarStyle(workspace.state.agents)));
                       await select(agentId);
                     };
                   }}

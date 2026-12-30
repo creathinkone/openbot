@@ -401,6 +401,7 @@ export interface AvatarStyleAgent {
   avatarHue: AvatarHue | null;
   avatarColor?: AvatarColor | null | undefined;
   avatarUrl: string | null;
+  hasOwnPicture?: boolean | undefined;
 }
 
 export interface AvatarStyleChange {
@@ -410,7 +411,7 @@ export interface AvatarStyleChange {
 }
 
 export function agentsWithDrawnAvatar<Agent extends AvatarStyleAgent>(agents: readonly Agent[]): Agent[] {
-  return agents.filter((agent) => !agent.avatarUrl);
+  return agents.filter((agent) => !agent.avatarUrl && !agent.hasOwnPicture);
 }
 
 export function sharedAvatarStyle(agents: readonly AvatarStyleAgent[]): AvatarStyle | null {
