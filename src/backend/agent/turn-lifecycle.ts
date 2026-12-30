@@ -6485,7 +6485,12 @@ export class TurnLifecycle {
         ? yield* this.#dropSafetyBlockedTurn(
             block,
             agentId,
-            running?.acted === false && !running.carriedHistory && !block.inCompaction ? running.client : null,
+            running &&
+              (!running.acted || (block.provider === "claude" && !running.compacted)) &&
+              !running.carriedHistory &&
+              !block.inCompaction
+              ? running.client
+              : null,
             threadId,
             turnId,
             reportedError ?? "",

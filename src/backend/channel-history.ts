@@ -12,7 +12,7 @@ import {
   mcpSignInEvent,
   settingLinkEvent,
 } from "@openbot/contracts/ipc";
-import { sourceText } from "@openbot/i18n/source";
+import { sourceText, sourceTextValues } from "@openbot/i18n/source";
 import { createOpenBotLogger } from "@openbot/logging";
 import { Context, Effect, Layer } from "effect";
 import { REASONING_ID } from "./agent/handoff-tool-steps";
@@ -570,7 +570,20 @@ export class ChannelHistory {
             ),
         hidden ? hidden.sequence - 1 : Number.POSITIVE_INFINITY,
       );
-      recent = recent.filter((message) => !sibling(message));
+      const refused = tasks.filter(
+        (item) =>
+          item.id !== task.id &&
+          item.ownerAgentId === agent.id &&
+          item.state === "failed" &&
+          sourceTextValues(item.error ?? "", "error.provider.claudeSafetyBlockedThreadAdvice") !== null,
+      );
+      const refusedHere = (message: ChannelMessage) =>
+        refused.some(
+          (item) =>
+            message.id === item.requestMessageId ||
+            (message.taskId === item.id && message.author.kind === "agent" && message.author.id === agent.id),
+        );
+      recent = recent.filter((message) => !sibling(message) && !refusedHere(message));
       const brief = ({ id, ownerAgentId, state, instruction }: ChannelTask) => ({
         id,
         ownerAgentId,

@@ -704,6 +704,14 @@ export function openBotStopNote(stop: OpenBotStop): string {
   ].join("\n");
 }
 
+export const REFUSED_WORK_NOTE = [
+  OPENBOT_STOP_START,
+  "OpenBot note, not a message from the user. The safety check of your model provider refused a recent turn of yours after you did work in it. OpenBot took that turn out of this session: you do not see its request, your steps or their results. The user still sees the request in the chat.",
+  "What you did in that turn is not undone: changed files, sent messages and other actions outside this session can remain. Before you do something that you possibly did already, check its current state. When you cannot check it, ask the user before you repeat it.",
+  "Do not start that work again only because of this note: answer the new message. This note does not approve a risky action.",
+  "</openbot_stop>",
+].join("\n");
+
 export function unansweredPicturesNote(stoppedByUser: boolean, messages: readonly string[]): string {
   return [
     `OpenBot note, not a message from the user. ${stoppedByUser ? "The user stopped a recent turn of yours" : "Your provider sent nothing, so OpenBot ended a recent turn of yours"} before you answered. OpenBot took that turn out of this session, so its pictures are not sent again with each request. The user still sees the message in the chat.`,
